@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成长闭环工具箱</title>
+<style id="css">
+/* 布局：左侧是方法与五个领域的工具栏，右侧是当前工具的工作台；手机上工具栏变成顶部横条 */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#1b2433; --muted:#5f6b7a; --line:#d8dee6;
+  --accent:#24406b; --accent-soft:#e4ebf5; --seal:#c0392b; --seal-soft:#fbe9e6;
+  --good:#2a7a4c; --good-soft:#e3f2e9; --warn:#a4600f; --warn-soft:#fbf0e0;
+  --display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong",serif;
+  --body:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f141b; --surface:#171e28; --ink:#e4e9f0; --muted:#97a3b3; --line:#283242;
+    --accent:#8fb0e3; --accent-soft:#1c2a40; --seal:#ef7f6f; --seal-soft:#3a1f1b;
+    --good:#6fc694; --good-soft:#18301f; --warn:#e5a85a; --warn-soft:#33261a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --surface:#171e28; --ink:#e4e9f0; --muted:#97a3b3; --line:#283242;
+  --accent:#8fb0e3; --accent-soft:#1c2a40; --seal:#ef7f6f; --seal-soft:#3a1f1b;
+  --good:#6fc694; --good-soft:#18301f; --warn:#e5a85a; --warn-soft:#33261a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%;align-items:start}
+aside{background:var(--surface);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;max-height:100vh;overflow:auto}
+.brand h1{font-family:var(--display);font-size:22px;line-height:1.3;margin:0;text-wrap:balance}
+.brand p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.steps{display:flex;flex-direction:column;gap:2px;list-style:none;margin:0;padding:0}
+.steps a{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none}
+.steps a:hover{background:var(--bg)}
+.steps a .k{font-family:var(--display);font-size:18px;color:var(--muted);text-align:center;border:1px solid var(--line);border-radius:6px;line-height:28px;height:30px}
+.steps a .l{display:flex;flex-direction:column;line-height:1.3}
+.steps a .l small{color:var(--muted);font-size:12px}
+.steps a.on{background:var(--accent-soft)}
+.steps a.on .k{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.badge{font-size:11px;font-variant-numeric:tabular-nums;background:var(--seal);color:#fff;border-radius:999px;padding:0 7px;line-height:18px}
+.badge:empty{display:none}
+.railnote{margin-top:auto;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+main{padding:28px 28px 72px;display:flex;flex-direction:column;gap:18px;min-width:0}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:16px}
+  .steps{flex-direction:row;overflow-x:auto;gap:4px}
+  .steps a{grid-template-columns:auto auto;white-space:nowrap}
+  .steps a .l small,.railnote{display:none}
+  main{padding:20px 16px 64px}
+}
+.panel{display:none;flex-direction:column;gap:16px;max-width:1040px}
+.panel.on{display:flex}
+.phead{display:flex;flex-direction:column;gap:4px}
+.phead .eyebrow{font-size:12px;color:var(--seal);font-weight:700;letter-spacing:.08em}
+.phead h2{font-family:var(--display);font-size:26px;margin:0;line-height:1.3;text-wrap:balance}
+.phead p{margin:0;color:var(--muted);max-width:66ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h3{font-family:var(--display);font-size:17px;margin:0}
+.card h4{font-size:14px;margin:0}
+.sticky{position:sticky;top:16px}
+@media (max-width:1000px){.sticky{position:static}}
+label{font-weight:500;font-size:14px;display:flex;flex-direction:column;gap:4px}
+label small{font-weight:400;color:var(--muted);font-size:12px}
+input[type=text],input[type=number],input[type=date],textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:60px}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row > label{flex:1 1 160px}
+.checks{display:flex;flex-direction:column;gap:6px}
+.checks label{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}
+.checks input{margin-top:5px;flex:none}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:7px 14px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);font-weight:500}
+button.ghost{background:transparent;color:var(--accent)}
+button.small{padding:3px 10px;font-size:13px}
+button.danger{border-color:var(--seal);color:var(--seal);background:transparent}
+button.danger.arm{background:var(--seal);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.chip.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
+.chip.miss{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--seal-soft);color:var(--seal);border-color:transparent}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font-size:14px;max-height:540px;overflow:auto;word-break:break-word}
+.note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:8px 12px;border-radius:4px;font-size:14px;white-space:pre-wrap}
+.note:empty{display:none}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.muted{color:var(--muted);font-size:13px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.ask{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.ask.contra{border-top-color:var(--seal)}
+.ask .tag{font-weight:700;font-size:14px}
+.ask .when{color:var(--muted);font-size:12px}
+.ask p{margin:0;font-size:14px;flex:1}
+.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.split{grid-template-columns:1fr}}
+.split .f{color:var(--good)} .split .i{color:var(--accent)} .split .s{color:var(--seal)}
+.q{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0;padding-top:0}
+.q .opts{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.q .opts label{flex-direction:row;gap:5px;font-weight:400;align-items:center}
+.verdict{font-family:var(--display);font-size:22px;line-height:1.3}
+.verdict.v0{color:var(--seal)} .verdict.v1{color:var(--warn)} .verdict.v2{color:var(--good)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:flex-start}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 14px}
+.seg button.on{background:var(--accent);color:var(--surface)}
+.followups{display:flex;flex-direction:column;gap:8px}
+.fu{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:6px;padding:8px 10px;font-size:14px}
+.fu span{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column}
+.tile b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.3}
+.tile span{font-size:12px;color:var(--muted)}
+.tile.alert b{color:var(--seal)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar .t i{display:block;height:100%}
+.bar b{font-variant-numeric:tabular-nums;text-align:right;font-weight:500}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{background:transparent;color:var(--muted);border-color:var(--line)}
+.filters button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.entries{display:flex;flex-direction:column;gap:10px}
+.entry{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.entry.pending{border-left-color:var(--accent)} .entry.due{border-left-color:var(--seal)}
+.entry.right{border-left-color:var(--good)} .entry.wrong{border-left-color:var(--seal)} .entry.partial{border-left-color:var(--warn)}
+.entry .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.entry .what{font-weight:700}
+.entry dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:14px}
+.entry dt{color:var(--muted)} .entry dd{margin:0;word-break:break-word}
+.review{display:none;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.review.on{display:flex}
+.guide{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.guide ol,.guide ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:6px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* v3 追加：侧栏分组、领域切换、领域工具 */
+.group{font-size:11px;color:var(--muted);letter-spacing:.12em;margin:6px 10px 2px}
+.domsel{display:flex;flex-direction:column;gap:4px}
+.domsel span{font-size:12px;color:var(--muted)}
+.domsel .seg{display:flex;flex-wrap:wrap;align-self:stretch}
+.domsel .seg button{flex:1 1 auto;padding:4px 8px;font-size:13px}
+.steps a .k.dom{border-color:var(--seal);color:var(--seal)}
+.steps a.on .k.dom{background:var(--seal);border-color:var(--seal);color:#fff}
+@media (max-width:860px){.group{display:none}.domsel{flex-direction:row;align-items:center;flex-wrap:wrap}}
+.list{display:flex;flex-direction:column;gap:8px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 112px 30px;gap:8px;align-items:center}
+.trow.h{font-size:12px;color:var(--muted)}
+@media (max-width:640px){.trow{grid-template-columns:1fr 60px 60px;}.trow .ty,.trow .x{grid-column:span 1}}
+.xbtn{padding:2px 8px;background:transparent;color:var(--muted);border-color:var(--line)}
+.opt{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.opt h4{font-family:var(--display);font-size:15px}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dot{width:22px;height:22px;border-radius:5px;background:var(--line);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.dot.l1{background:var(--accent-soft)} .dot.l2{background:color-mix(in srgb,var(--accent) 45%,var(--accent-soft))} .dot.l3{background:var(--accent);color:var(--surface)}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--seal)}
+.range b{font-variant-numeric:tabular-nums;min-width:2ch;text-align:right;font-size:18px}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hitem{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.hitem .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.hitem dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+.hitem dt{color:var(--muted)} .hitem dd{margin:0;word-break:break-word}
+
+/* v2：手机导航换行显示、教练对话 */
+@media (max-width:860px){.steps{flex-wrap:wrap;overflow:visible}.steps a{padding:6px 8px}.steps a .k{width:26px;height:26px;line-height:24px;font-size:15px}}
+#co-modes button{padding:6px 12px}
+#co-log .fu{line-height:1.7}
+.askwrap{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.asklog{display:flex;flex-direction:column;gap:8px}
+.askwrap .row input{flex:1 1 200px}
+body.noclaude [data-askout],body.noclaude [data-lact="ask"],body.noclaude #co-send,body.noclaude #co-retry,body.noclaude #cl-retry{display:none}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:32px 20px;font:15px/1.7 system-ui,sans-serif;color:#5f6b7a">正在加载工具箱……<br>如果这行字一直不消失，说明页面脚本没能运行，请截图发给Claude。</p></div>
+<script id="guard">
+(function(){
+  function show(msg){
+    var b=document.getElementById("errbox");
+    if(!b){ b=document.createElement("div"); b.id="errbox"; b.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fbe9e6;color:#7a1d14;border:1px solid #c0392b;border-radius:8px;padding:10px 14px;font:14px/1.6 system-ui,sans-serif;white-space:pre-wrap"; (document.body||document.documentElement).appendChild(b); }
+    b.textContent="工具箱出错了，把这段话截图发给Claude：\n"+msg;
+  }
+  window.addEventListener("error",function(e){ show((e.message||"未知错误")+(e.lineno?"（第"+e.lineno+"行）":"")); });
+  window.addEventListener("unhandledrejection",function(e){ var r=e.reason; show("异步错误："+(r&&(r.message||r.code)||String(r))); });
+})();
+</script>
+<script type="application/json" id="state">{"loops": [{"id": "ex1", "example": true, "created": "2026-11-16", "dom": "time", "what": "示例：晚上到家后先做最重要的一件事", "judge": "到家后第一个小时精力还够，比放到睡前完成率高；依据是上周两次睡前都因为太累放弃了", "act": "接下来两周的工作日，到家后先做40分钟最重要的事，再做别的", "signal": "每天睡前记一下有没有完成；两周后数完成天数", "due": "2026-11-30", "status": "running", "rounds": []}]}</script>
+<script id="main">
+(function(){
+"use strict";
+
+/* ================= 数据 ================= */
+var LS_KEY="chengzhang-bihuan-v1";
+var NAV=[
+  ["方法"],
+  ["coach","教","教练","带你开闭环、陪你复盘",""],
+  ["loop","闭","行动闭环","判断→行动→反馈→调整",""],
+  ["spar","练","陪练对手","说出口前先挨打",""],
+  ["sop","沉","指令与沉淀","四要素、SOP、长期设定",""],
+  ["review","盘","月度复盘","不给自己找借口",""],
+  ["五个领域"],
+  ["d-ability","能","能力","能力资产盘点","dom"],
+  ["d-mind","心","心性","放下与体面","dom"],
+  ["d-strategy","策","策略","有效交换","dom"],
+  ["d-emotion","情","情绪掌控","表达体检","dom"],
+  ["d-time","时","时间管理","时间杠杆分拣","dom"],
+  ["参考"],
+  ["guide","查","方法速查","一页看完",""]
+];
+var TABS=NAV.filter(function(n){return n.length>1;});
+var DOMS=[["ability","能力"],["mind","心性"],["strategy","策略"],["emotion","情绪"],["time","时间"]];
+var DN={ability:"能力",mind:"心性",strategy:"策略",emotion:"情绪",time:"时间"};
+
+/* ================= 状态与工具 ================= */
+var STATE={loops:[]};
+try{ STATE=JSON.parse(document.getElementById("state").textContent)||STATE; }catch(e){}
+if(!Array.isArray(STATE.loops)) STATE.loops=[];
+var artifactNS=null, canPublish=false, loopFilter="all";
+var LOADING='<p style="padding:32px 20px;font:15px/1.7 system-ui,sans-serif;color:#5f6b7a">正在加载工具箱……<br>如果这行字一直不消失，说明页面脚本没能运行，请截图发给Claude。</p>';
+
+function pad(n){ return String(n).padStart(2,"0"); }
+function fmt(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function today(){ return fmt(new Date()); }
+function addDays(n){ var d=new Date(); d.setDate(d.getDate()+Number(n||0)); return fmt(d); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function $(s,r){ return (r||document).querySelector(s); }
+function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+function el(id){ return document.getElementById(id); }
+function val(id){ var e=el(id); return e?String(e.value).trim():""; }
+function setv(id,v){ var e=el(id); if(e) e.value=(v==null?"":v); }
+function chk(id){ var e=el(id); return !!(e&&e.checked); }
+function or(x,ph){ return x||ph; }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function toast(m){ var t=el("toast"); if(!t) return; t.textContent=m; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("on");},1800); }
+function copyText(txt){ var ok=function(){toast("已复制");}, no=function(){toast("复制被浏览器拦了，请手动选中文字复制");}; try{ navigator.clipboard.writeText(txt).then(ok,no); }catch(e){ no(); } }
+
+function buildDoc(state){
+  var css=el("css").textContent, js=el("main").textContent, g=el("guard").textContent;
+  var json=JSON.stringify(state).replace(/</g,"\\u003c");
+  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>成长闭环工具箱</title>\n<style id="css">'+css+'</style>\n</head>\n<body>\n<div id="app">'+LOADING+'</div>\n<script id="guard">'+g+'<\/script>\n<script type="application/json" id="state">'+json+'<\/script>\n<script id="main">'+js+'<\/script>\n</body>\n</html>\n';
+}
+function persist(){
+  lsSet(LS_KEY,JSON.stringify(STATE));
+  renderLoops();
+  if(canPublish&&artifactNS){
+    artifactNS.publish(buildDoc(STATE)).then(function(){},function(err){
+      var c=String((err&&(err.code||err.name||err.message))||"");
+      if(c.indexOf("conflict")>=0) toast("记录在别处被改过，页面会刷新到最新版");
+      else { canPublish=false; renderSaveNotes(); toast("没能存进页面，已先存在这个浏览器"); }
+    });
+  }
+}
+function renderSaveNotes(){ $$(".savenote").forEach(function(n){ n.textContent=canPublish?"记录会存进这个页面，换设备打开也在。保存时页面会刷新一下。":"现在只存在这个浏览器里，换设备或清缓存会丢。"; }); }
+function saveDraft(k,o){ lsSet(LS_KEY+"-"+k,JSON.stringify(o)); }
+function loadDraft(k){ try{ return JSON.parse(lsGet(LS_KEY+"-"+k)||"null"); }catch(e){ return null; } }
+
+/* ================= 通用 HTML ================= */
+function navItem(id){ for(var i=0;i<NAV.length;i++) if(NAV[i][0]===id) return NAV[i]; }
+function head(id,txt){ var n=navItem(id); var cb=(n[4]==="dom"||id==="spar")?'<div><button class="small ghost" data-coachtool="'+id+'">找教练聊这个</button></div>':''; return '<div class="phead"><span class="eyebrow">'+(n[4]==="dom"?"领域":"方法")+' · '+n[1]+'</span><h2>'+n[2]+'</h2><p>'+txt+'</p>'+cb+'</div>'; }
+function fld(id,label,hint,rows,type){ return '<label for="'+id+'">'+label+(hint?'<small>'+hint+'</small>':'')+(rows?'<textarea id="'+id+'" rows="'+rows+'"></textarea>':'<input type="'+(type||"text")+'" id="'+id+'"'+(type==="number"?' min="0"':'')+'>')+'</label>'; }
+function box(id,title,note){ return '<div class="card"><h3>'+title+'</h3>'+(note?'<p class="muted">'+note+'</p>':'')+'<div class="out" id="'+id+'"></div><div><button class="small" data-copyout="'+id+'">复制</button></div></div>'; }
+function domSel(id){ return '<select id="'+id+'">'+DOMS.map(function(d){return '<option value="'+d[0]+'">'+d[1]+'</option>';}).join("")+'</select>'; }
+
+/* ================= 方法 · 闭 行动闭环 ================= */
+function panelLoop(){
+  return '<section class="panel" id="p-loop">'+head("loop","大多数人做事是断的：行动发出去了，没有反馈；有了反馈，不知道怎么调整。于是只能凭感觉，感觉有时准有时不准，就是没法系统地变好。每件想改变的事，都写成一个能转起来的闭环。")+
+  '<div class="tiles" id="lp-tiles"></div>'+
+  '<div class="grid2"><div class="card"><h3>开一个闭环</h3>'+
+   '<div class="row"><label for="lp-dom">领域'+domSel("lp-dom")+'</label>'+fld("lp-what","想改变的事","","")+'</div>'+
+   fld("lp-judge","① 行动前：我的判断","我认为做什么会有用，依据是什么",2)+
+   fld("lp-act","② 行动：具体做什么","具体到时间、次数",2)+
+   fld("lp-signal","③ 反馈：看什么信号、在哪看","没有这一格，闭环就断了",2)+
+   fld("lp-due","④ 什么时候复盘、调整","","","date")+
+   '<div class="note" id="lp-warn"></div><div class="row"><button id="lp-add">开始这个闭环</button><button class="ghost" id="lp-ex">填回示例</button></div><p class="muted savenote"></p></div>'+
+  '<div class="card sticky"><h3>AI在闭环里能做的四件事</h3><ol style="margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:6px"><li><b>行动前帮你想清楚</b>：把判断和依据摆出来，让它挑刺。</li><li><b>执行时帮你提速</b>：重复的部分交给它。</li><li><b>拿到反馈帮你解读</b>：哪些能改、哪些控制不了。</li><li><b>调整时帮你决策</b>：给你几个选项和代价，由你拍板。</li></ol><p class="muted">每个闭环卡片上都有“复制给AI解读反馈”。</p></div></div>'+
+  '<div class="filters" id="lp-filters"></div><div class="entries" id="lp-list"></div>'+
+  '<div class="card"><h3>备份与恢复</h3><p class="muted">换手机、或在网页版和安卓App之间转移数据时用：先在旧的地方复制全部数据，再在新的地方粘贴、点“从备份恢复”。</p><div class="row"><button class="ghost" id="bk-copy">复制全部数据（备份）</button><button class="ghost" id="bk-restore">从备份恢复</button></div><textarea id="bk-text" rows="4" placeholder="点“复制全部数据”后，备份文字也会出现在这里；恢复时把备份文字粘贴到这里。" aria-label="备份文字"></textarea></div></section>';
+}
+var LOOP_EX={dom:"ability",what:"开会时能把观点一句话说清",judge:"发言前先写一句结论再开口，会比现在边想边说清楚；依据是上次先写了结论的那次会议，领导直接点头了",act:"接下来两周每次开会前，花2分钟在便签上写一句结论",signal:"会后有没有人追问“你到底想说什么”；领导有没有直接回应我的结论",due:14};
+function loopStage(l){
+  var last=(l.rounds||[]).slice(-1)[0];
+  return {judge:!!l.judge, act:!!l.act, signal:!!l.signal, feedback:!!(last&&last.feedback), adjust:!!(last&&last.adjust)};
+}
+function loopStatus(l){
+  if(l.status==="closed") return "closed";
+  if(!l.signal||!l.judge||!l.due) return "broken";
+  if(l.due<=today()) return "due";
+  return "running";
+}
+var LS_TXT={running:"进行中",broken:"有断点",due:"该复盘了",closed:"已闭环"};
+function renderLoopWarn(){
+  var w=[];
+  if(!val("lp-judge")) w.push("没写判断和依据：这是凭感觉做事，结果好坏都学不到东西。");
+  if(val("lp-act") && !/[0-9一二三四五六七八九十两每天周次分钟小时点]/.test(val("lp-act"))) w.push("行动不够具体，写到明天早上九点能照着做的程度。");
+  if(!val("lp-signal")) w.push("断点：没写看什么反馈。行动发出去以后，你不会知道它有没有用。");
+  if(!val("lp-due")) w.push("没写复盘时间，循环转不起来。");
+  el("lp-warn").textContent=w.join("\n");
+}
+function renderLoops(){
+  var L=STATE.loops, c={running:0,broken:0,due:0,closed:0};
+  L.forEach(function(l){ c[loopStatus(l)]++; });
+  el("lp-tiles").innerHTML='<div class="tile"><b>'+c.running+'</b><span>进行中</span></div><div class="tile'+(c.broken?" alert":"")+'"><b>'+c.broken+'</b><span>有断点</span></div><div class="tile'+(c.due?" alert":"")+'"><b>'+c.due+'</b><span>该复盘了</span></div><div class="tile"><b>'+c.closed+'</b><span>已闭环</span></div>';
+  el("lp-filters").innerHTML=[["all","全部",L.length],["due","该复盘了",c.due],["broken","有断点",c.broken],["running","进行中",c.running],["closed","已闭环",c.closed]].map(function(f){return '<button class="small'+(loopFilter===f[0]?" on":"")+'" data-lfilter="'+f[0]+'">'+f[1]+' '+f[2]+'</button>';}).join("");
+  var order={due:0,broken:1,running:2,closed:3};
+  var shown=L.slice().sort(function(a,b){ return order[loopStatus(a)]-order[loopStatus(b)] || (a.due||"9").localeCompare(b.due||"9"); }).filter(function(l){ return loopFilter==="all"||loopStatus(l)===loopFilter; });
+  el("lp-list").innerHTML=shown.length?shown.map(loopHTML).join(""):'<p class="muted">这里还没有闭环。</p>';
+  var b=el("badge-loop"); if(b) b.textContent=(c.due+c.broken)?String(c.due+c.broken):"";
+  if(el("rv-stats")) el("rv-stats").textContent=monthStatsText();
+  if(el("co-loop")) fillCoachLoops();
+}
+function loopHTML(l){
+  var s=loopStatus(l), st=loopStage(l), cls={running:"pending",broken:"due",due:"due",closed:"right"}[s];
+  var stage=[["判断",st.judge],["行动",st.act],["反馈信号",st.signal],["复盘反馈",st.feedback],["调整",st.adjust]].map(function(x){return '<span class="chip '+(x[1]?"ok":"miss")+'">'+(x[1]?"✓ ":"")+x[0]+'</span>';}).join("");
+  var rounds=(l.rounds||[]).map(function(r,i){ return '<dt>第'+(i+1)+'轮</dt><dd>'+esc(r.date)+'：'+esc(r.feedback)+(r.adjust?' → <b>'+esc({go:"继续",tweak:"调整",stop:"停止"}[r.adjust]||r.adjust)+'</b>'+(r.note?'：'+esc(r.note):''):'')+'</dd>'; }).join("");
+  return '<article class="entry '+cls+'" data-id="'+esc(l.id)+'"><div class="top"><span class="what">'+esc(l.what)+'</span><span class="chips"><span class="chip">'+DN[l.dom]+'</span><span class="chip '+(s==="closed"?"ok":s==="running"?"":"bad")+'">'+LS_TXT[s]+'</span></span></div>'+
+  '<div class="chips">'+stage+'</div>'+
+  '<dl><dt>判断</dt><dd>'+esc(l.judge||"—")+'</dd><dt>行动</dt><dd>'+esc(l.act||"—")+'</dd><dt>反馈信号</dt><dd>'+esc(l.signal||"（断点：没写）")+'</dd><dt>复盘日</dt><dd>'+esc(l.due||"未定")+'</dd>'+rounds+'</dl>'+
+  '<div class="row">'+(s!=="closed"?'<button class="small ghost" data-lact="review">复盘这一轮</button><button class="small ghost" data-lact="edit">编辑</button>':'')+'<button class="small ghost" data-lact="coach">找教练复盘</button>'+'<button class="small" data-lact="ask">让Claude解读反馈</button><button class="small ghost" data-lact="ai">复制给AI解读反馈</button><button class="small danger" data-lact="del">删除</button></div>'+
+  '<div class="review"><label>实际看到了什么反馈<textarea data-f="feedback" rows="2"></textarea></label>'+
+  '<div class="row"><label>下一步<select data-f="adjust"><option value="go">继续：方向对，照做</option><option value="tweak">调整：改一个地方再试</option><option value="stop">停止：这条路不通，关掉</option></select></label><label>下一轮几天后复盘<input type="number" min="1" data-f="days" value="14"></label></div>'+
+  '<label>调整什么 / 为什么停<textarea data-f="note" rows="2"></textarea></label><div><button class="small" data-lact="save">保存这一轮</button></div></div>'+
+  '<div class="review editbox"><div class="row"><label>领域<select data-e="dom">'+DOMS.map(function(d){return '<option value="'+d[0]+'"'+(l.dom===d[0]?" selected":"")+'>'+d[1]+'</option>';}).join("")+'</select></label><label>复盘日<input type="date" data-e="due" value="'+esc(l.due)+'"></label></div>'+
+  '<label>想改变的事<input type="text" data-e="what" value="'+esc(l.what)+'"></label><label>判断和依据<textarea data-e="judge" rows="2">'+esc(l.judge)+'</textarea></label><label>行动<textarea data-e="act" rows="2">'+esc(l.act)+'</textarea></label><label>反馈信号<textarea data-e="signal" rows="2">'+esc(l.signal)+'</textarea></label><div><button class="small" data-lact="editsave">保存修改</button></div></div></article>';
+}
+function loopAIPrompt(l){
+  var r=(l.rounds||[]).map(function(x,i){return "第"+(i+1)+"轮（"+x.date+"）反馈："+x.feedback+(x.adjust?"；我的调整："+({go:"继续",tweak:"调整",stop:"停止"}[x.adjust])+" "+(x.note||""):"");}).join("\n");
+  return "这是我在"+DN[l.dom]+"上的一个行动闭环，请帮我解读反馈、决定下一步。\n想改变的事："+l.what+"\n行动前的判断和依据："+l.judge+"\n行动："+l.act+"\n我约定看的反馈信号："+l.signal+"\n"+(r||"本轮实际看到的反馈：[填写]")+
+    "\n\n请帮我：\n1. 这些反馈说明我的判断对了几成？哪些是事实，哪些是我的解读\n2. 结果里哪些是我能改变的，哪些是我控制不了的\n3. 下一步给我三个选项（继续 / 调整一个地方 / 停止），各自的代价是什么\n4. 如果我在给自己找借口，直接指出来\n最后由我自己拍板，你不用替我决定。";
+}
+
+/* ================= 方法 · 练 陪练对手 ================= */
+var ROLES=["我的领导","伴侣或家人","朋友","合作方或客户","面试官","一个对我的提议毫无兴趣的人"];
+var PRESS=["讨价还价","推脱拖延","情绪化","质疑我的能力","冷处理不回应"];
+function panelSpar(){
+  return '<section class="panel" id="p-spar">'+head("spar","人容易自嗨：觉得自己的方案很完美、对方没理由拒绝，然后对方消失了，你也不知道为什么，因为没人当面告诉你哪里不行。AI可以，而且不给面子。重要的话说出口、重要的计划开始之前，先让它攻击一遍。")+
+  '<div class="card"><div class="row"><label for="sp-role">对方是谁<select id="sp-role">'+ROLES.map(function(r){return '<option>'+r+'</option>';}).join("")+'</select></label>'+fld("sp-ctx","情境","比如：我想下个月开始申请调岗，他一直觉得我在现岗位干得不错","")+'</div>'+fld("sp-say","我准备说的话 / 发的消息 / 提的方案","",4)+'</div>'+
+  '<div class="cards">'+box("sp-o1","挑剔的对方","他没有任何理由答应你，今天心情还不好。")+
+  '<div class="card"><h3>五轮施压</h3><label for="sp-press">对方的施压方式<select id="sp-press">'+PRESS.map(function(r){return '<option>'+r+'</option>';}).join("")+'</select></label><div class="out" id="sp-o2"></div><div><button class="small" data-copyout="sp-o2">复制</button></div></div>'+
+  box("sp-o3","对方为什么会拒绝或忽略我","别问“怎么让他答应”，问“他为什么懒得理我”。")+
+  '<div class="card"><h3>十个尖锐问题</h3>'+fld("sp-plan","我的计划或目标","",2)+'<div class="out" id="sp-o4"></div><div><button class="small" data-copyout="sp-o4">复制</button></div></div></div></section>';
+}
+var SPAR_EX={ctx:"我想跟领导提出下季度调到产品组，他一直觉得我在现在的岗位干得不错，最近项目也很忙",say:"领导，我想跟您聊一下我的发展方向。我在现在的岗位已经做了三年，学到了很多，但我觉得自己更适合做产品，所以希望下季度能调到产品组。",plan:"用半年时间从运营转到产品岗位，每周花6小时做产品分析作品"};
+function renderSpar(){
+  var role=val("sp-role"), ctx=or(val("sp-ctx"),"[情境]"), say=or(val("sp-say"),"[粘贴你准备说的话]");
+  el("sp-o1").textContent="现在你不是我的助手，你是"+role+"。情境："+ctx+"。你对我的提议没有任何动机，今天心情也不好。\n下面是我准备对你说的话。请用挑剔、不留情面的方式，列出你听完后心里冒出的所有反对、顾虑和不信任的点，然后告诉我你会怎么回应，为什么。\n\n"+say;
+  el("sp-o2").textContent="请你扮演一个极其擅长"+val("sp-press")+"的"+role+"。情境："+ctx+"。\n我会先说："+say+"\n请对我发起五轮回应，每一轮用不同的策略，一轮一轮来，等我回应后再出下一轮。每轮结束后评价我的回应是变强还是变弱，五轮后告诉我最大的问题和一个更好的开场。";
+  el("sp-o3").textContent="如果你是"+role+"（情境："+ctx+"），听到下面这段话，你为什么会拒绝、敷衍或者干脆不接话？请列出最可能的三个原因。然后告诉我：这段话里有没有一句，是真正站在你的处境想过之后才说得出来的？如果没有，应该补一句什么。\n\n"+say;
+  el("sp-o4").textContent="请你就我这个计划，问我十个尖锐的、我不愿意回答的问题（比如“如果最关键的那个条件明天没了，你还剩什么”）。只问不答，一次一个，等我回答后点评，再问下一个。\n\n我的计划："+or(val("sp-plan"),"[写下你的计划或目标]");
+  saveDraft("spar",{role:val("sp-role"),ctx:val("sp-ctx"),say:val("sp-say"),plan:val("sp-plan"),press:val("sp-press")});
+}
+
+/* ================= 方法 · 沉 指令与沉淀 ================= */
+function panelSop(){
+  return '<section class="panel" id="p-sop">'+head("sop","AI的输出质量，大约等于你的提问质量乘以你对这件事的认知。指令越模糊，它越会说正确的废话。把反复用到的规矩设成长期设定，把做对的事沉淀成流程：从“每次从零开始用AI”变成“在积累自己的资产”。")+
+  '<div class="grid2"><div class="card"><h3>指令四要素</h3>'+fld("ip-role","角色：让AI以谁的身份思考","比如：一位带过很多新人的产品总监","")+fld("ip-bg","背景：你和这件事的真实情况","",3)+fld("ip-goal","目标：你要对方（或你自己）做出什么动作","",2)+fld("ip-limit","约束：不许出现什么、多长、什么语气","",2)+fld("ip-task","具体任务","",2)+'<div class="note" id="ip-warn"></div></div>'+
+  '<div class="card sticky"><h3>合成的指令</h3><div class="out" id="ip-out"></div><div><button class="small" data-copyout="ip-out">复制</button></div></div></div>'+
+  '<div class="grid2"><div class="card"><h3>把一次做对的事沉淀成流程</h3>'+fld("sop-proc","口述刚做完的一件事","比如：周日晚上怎么规划下一周、怎么准备一次重要谈话",5)+'<div class="out" id="sop-out"></div><div><button class="small" data-copyout="sop-out">复制</button></div></div>'+
+  '<div class="card"><h3>长期设定</h3>'+fld("set-key","触发词","比如：帮我拒绝",0)+fld("set-rules","以后必须遵守的规矩","一行一条",4)+'<div class="out" id="set-out"></div><div><button class="small" data-copyout="set-out">复制</button></div></div></div></section>';
+}
+var IP_EX={role:"一位带过很多新人、说话直接的产品总监",bg:"我做了三年运营，想转产品岗；每周能投入6小时；没有产品作品",goal:"让我知道接下来四周每周具体做什么，四周后能拿出一份作品给业内人看",limit:"不要泛泛的建议，不要推荐付费课程；每周的任务具体到小时和交付物",task:"给我一个四周的转岗准备计划"};
+function renderSop(){
+  var w=[], f=[["ip-role","角色"],["ip-bg","背景"],["ip-goal","目标"],["ip-limit","约束"]];
+  f.forEach(function(x){ if(!val(x[0])) w.push("缺「"+x[1]+"」"); });
+  el("ip-warn").textContent=w.length?w.join("、")+"。少一项，AI就会用最平均的答案替你补上。":"";
+  el("ip-out").textContent="请你扮演"+or(val("ip-role"),"[角色]")+"。\n背景："+or(val("ip-bg"),"[背景]")+"\n目标："+or(val("ip-goal"),"[目标]")+"\n约束："+or(val("ip-limit"),"[约束]")+"\n任务："+or(val("ip-task"),"[任务]")+"\n请不要复述我给的信息，直接给结论；分清哪些是事实，哪些是你的推断。";
+  el("sop-out").textContent="请把我下面说的过程整理成一份标准操作流程，包含：触发条件（什么时候用）、执行步骤、判断标准（怎么算做好了）、常见的意外和对应处理方式。用一个新手也能照做的话写。\n\n"+or(val("sop-proc"),"[口述过程]");
+  var r=val("set-rules").split(/\n+/).filter(Boolean);
+  el("set-out").textContent="以后凡是我说“"+or(val("set-key"),"[触发词]")+"”，你都必须遵守下面的规矩：\n"+(r.length?r.map(function(x,i){return (i+1)+". "+x;}).join("\n"):"1. 先帮我判断这件事该不该拒绝，以及拒绝的代价\n2. 拒绝时不编造理由，说真实的原因\n3. 给对方一个我能接受的替代方案，或者明确说没有\n4. 语气温和但不道歉过度，像一个时间很值钱的人");
+  saveDraft("sop",{role:val("ip-role"),bg:val("ip-bg"),goal:val("ip-goal"),limit:val("ip-limit"),task:val("ip-task"),proc:val("sop-proc"),key:val("set-key"),rules:val("set-rules")});
+}
+
+/* ================= 方法 · 盘 月度复盘 ================= */
+function panelReview(){
+  return '<section class="panel" id="p-review">'+head("review","自己复盘很容易陷入自我辩护：是太忙了、是别人不配合、是运气不好。把这个月的真实数字交给AI，它不讲情面，只看你给它的东西，然后告诉你哪里断了。")+
+  '<div class="grid2"><div class="card"><h3>这个月</h3><label for="rv-dom">复盘哪个领域'+domSel("rv-dom")+'</label>'+
+  '<div class="row">'+fld("rv-plan","计划做的事（件）","","","number")+fld("rv-done","做成了","","","number")+fld("rv-drop","放弃或没做","","","number")+'</div>'+
+  fld("rv-why","没做成的原因","照实写，包括“我不想做”",2)+fld("rv-weak","我自己觉得做得不好的环节","",2)+fld("rv-fb","这个月最大的一次真实反馈","别人的一句话、一个结果、一个数字",2)+'</div>'+
+  '<div class="card sticky"><h3>本月闭环数据</h3><p class="muted" id="rv-stats"></p><div><button class="small ghost" data-cmode="month">找教练做月度复盘</button></div><h3>复盘指令</h3><div class="note" id="rv-warn"></div><div class="out" id="rv-out"></div><div><button class="small" data-copyout="rv-out">复制</button></div></div></div></section>';
+}
+function renderReview(){
+  var p=Number(val("rv-plan"))||0, d=Number(val("rv-done"))||0, x=Number(val("rv-drop"))||0, w=[];
+  if(p){ w.push("计划 "+p+" 件，做成 "+d+" 件（"+Math.round(d/p*100)+"%），放弃 "+x+" 件，还有 "+Math.max(0,p-d-x)+" 件悬着。"); if(d+x>p) w.push("做成加放弃比计划还多，检查一下数字。"); }
+  if(val("rv-why") && /忙|没时间|别人|领导|运气|不配合|环境|太累/.test(val("rv-why")) && !val("rv-weak")) w.push("没做成的原因都在外面，自己的问题一栏空着。这正是最容易自我辩护的时候。");
+  el("rv-warn").textContent=w.join("\n");
+  el("rv-stats").textContent=monthStatsText();
+  el("rv-out").textContent="这是我这个月在"+DN[val("rv-dom")]+"上的复盘记录：计划做"+or(val("rv-plan"),"[数量]")+"件事，做成"+or(val("rv-done"),"[数量]")+"件，放弃或没做"+or(val("rv-drop"),"[数量]")+"件。\n没做成的原因："+or(val("rv-why"),"[填写]")+"\n我自己觉得做得不好的环节："+or(val("rv-weak"),"[填写]")+"\n这个月最大的一次真实反馈："+or(val("rv-fb"),"[填写]")+"\n工具箱里的闭环数据："+monthStatsText()+
+    "\n\n请做复盘：\n1. 从这些数据看，我从计划到做成，最大的漏点在哪一步\n2. 没做成的原因里，哪些是我能改变的，哪些是我控制不了的\n3. 下个月应该把精力集中在哪一件事上，为什么\n4. 三个具体、可执行、有方法和步骤的行动建议\n如果我把问题都归给了外部，请直接指出来，不用给我留面子。";
+}
+
+/* ================= 领域 · 能力 能力资产盘点 ================= */
+var AB_EX=[["整理资料、写周报",5,1],["英文邮件和翻译",4,2],["做PPT和排版",4,2],["判断一个项目值不值得做",2,5],["处理团队里的人际矛盾",1,5],["跟供应商谈价格",2,4]];
+var AB=[];
+function panelAbility(){
+  return '<section class="panel" id="p-d-ability">'+head("d-ability","AI把“执行力”的价格打到了地板：写得好、翻译得快、做得出漂亮的PPT，正在变成人人都有。升值的是三样它拿不走的：真实世界的资源、判断和取舍、愿意为结果负责。给你的能力做一次盘点，看清该把时间投在哪。")+
+  '<div class="grid2"><div class="card"><h3>我的能力清单</h3><p class="muted">两个分数都是 1 到 5。</p><div class="trow h" style="grid-template-columns:minmax(0,1fr) 72px 72px 30px"><span>能力</span><span>AI能替代几分</span><span>需要判断/担责几分</span><span></span></div><div class="list" id="ab-rows"></div><div class="row"><button class="ghost small" id="ab-add">加一行</button><button class="ghost small" id="ab-ex">填回示例</button></div>'+
+  '<h3>三样AI拿不走的</h3>'+fld("ab-res","真实世界的资源","你能叫得动的人、认识的关键角色、知道哪家靠谱",2)+fld("ab-cut","最近一次艰难的取舍","你放弃了什么、为什么",2)+fld("ab-own","我愿意为什么结果负责","",2)+'</div>'+
+  '<div class="card sticky"><h3>盘点结果</h3><div class="out" id="ab-out"></div><div><button class="small" data-copyout="ab-out">复制</button></div><h4>给AI的追问</h4><div class="out" id="ab-ai"></div><div><button class="small" data-copyout="ab-ai">复制</button></div></div></div></section>';
+}
+function abRowHTML(r,i){ return '<div class="trow" data-i="'+i+'" style="grid-template-columns:minmax(0,1fr) 72px 72px 30px"><input type="text" data-k="0" value="'+esc(r[0])+'" aria-label="能力"><input type="number" min="1" max="5" data-k="1" value="'+esc(r[1])+'" aria-label="AI能替代几分"><input type="number" min="1" max="5" data-k="2" value="'+esc(r[2])+'" aria-label="需要判断几分"><button class="xbtn small" data-abdel="'+i+'" aria-label="删除这一行">×</button></div>'; }
+function drawAbility(){ el("ab-rows").innerHTML=AB.map(abRowHTML).join(""); renderAbility(); }
+function readAbility(){ $$("#ab-rows .trow").forEach(function(r){ var i=+r.dataset.i; $$("[data-k]",r).forEach(function(f){ AB[i][+f.dataset.k]=f.value; }); }); }
+function renderAbility(){
+  readAbility();
+  var B={down:[],amp:[],up:[],low:[]};
+  AB.filter(function(r){return String(r[0]).trim();}).forEach(function(r){ var a=Number(r[1])||0, j=Number(r[2])||0; var k=a>=3?(j>=3?"amp":"down"):(j>=3?"up":"low"); B[k].push(r[0]); });
+  var L=[];
+  L.push("【在贬值：交给AI，别再加码】\n"+(B.down.length?B.down.map(function(x){return "· "+x;}).join("\n"):"· 无"));
+  L.push("【用AI放大：你做判断，AI做执行】\n"+(B.amp.length?B.amp.map(function(x){return "· "+x;}).join("\n"):"· 无"));
+  L.push("【在升值：重点投入练习量】\n"+(B.up.length?B.up.map(function(x){return "· "+x;}).join("\n"):"· 无"));
+  L.push("【两头都低：想清楚还要不要】\n"+(B.low.length?B.low.map(function(x){return "· "+x;}).join("\n"):"· 无"));
+  L.push("【三样AI拿不走的】\n资源："+or(val("ab-res"),"（还没写）")+"\n取舍："+or(val("ab-cut"),"（还没写）")+"\n负责："+or(val("ab-own"),"（还没写）"));
+  if(!val("ab-res")&&!val("ab-cut")&&!val("ab-own")) L.push("\n三样都空着：这说明你的价值现在主要在“执行”，而执行正在贬值。");
+  el("ab-out").textContent=L.join("\n\n");
+  el("ab-ai").textContent="这是我的能力盘点：\n"+el("ab-out").textContent+"\n\n请帮我：\n1. 我把哪项能力的“AI可替代程度”估低或估高了？\n2. “在升值”的那几项，接下来三个月每周怎么练，才有真实反馈？\n3. 换个问法问我：我现在做的这些事，凭什么还要我亲手做？逐项回答。\n4. 我的“真实资源、取舍、负责”这三样里，最薄弱的是哪一样，怎么补？";
+  saveDraft("ability",{rows:AB,res:val("ab-res"),cut:val("ab-cut"),own:val("ab-own")});
+}
+
+/* ================= 领域 · 心性 放下与体面 ================= */
+var MIND_QS=[["mq1","对方的沉默，已经超过了你们正常的来往节奏",1],["mq2","我想继续追，是因为有了新信息，而不是因为不甘心",0],["mq3","不追的话，最坏的损失我承受得起",1],["mq4","我把自己的价值，和对方回不回应绑在了一起",1],["mq5","我已经主动了不止两次",1]];
+function panelMind(){
+  return '<section class="panel" id="p-d-mind">'+head("d-mind","你不需要对每一件事都有回应，也不必追着每一件没有回应的事。追得太紧显得廉价，不追又怕白白丢掉。更好的做法是体面地关上门、留一条缝：不纠缠，有信用。你越不怕失去，越不容易失去。")+
+  '<div class="grid2"><div class="card"><h3>一件一直在追、却没有回应的事</h3>'+fld("mi-what","是什么","一个人、一个机会、一个目标都行",2)+'<div class="row">'+fld("mi-long","追了多久","")+fld("mi-times","主动了几次","")+'</div>'+fld("mi-last","最近一次对方的回应","",2)+fld("mi-want","我真正希望的结果","往上提一层",2)+
+  '<h4>五个判断</h4><div class="checks">'+MIND_QS.map(function(q){return '<label for="'+q[0]+'"><input type="checkbox" id="'+q[0]+'">'+q[1]+'</label>';}).join("")+'</div></div>'+
+  '<div class="card sticky"><h3>建议</h3><div class="verdict" id="mi-verdict"></div><p class="muted" id="mi-next"></p><h4>体面收尾的结构</h4><ol style="margin:0;padding-left:20px;font-size:14px"><li>主动说：我不再追了</li><li>说明原因：时机可能不对，我不想成为负担</li><li>把这件事“关掉”，不让它一直悬着</li><li>留一扇门：哪天需要，直接找我，我从上次停下的地方接着来</li><li>真诚地祝对方好</li></ol><div class="out" id="mi-out"></div><div><button class="small" data-copyout="mi-out">复制给AI帮我写</button></div><h4>写给自己的一句话</h4>'+fld("mi-self","","比如：我已经尽力了，接下来把时间放在回应我的人身上",2)+'</div></div></section>';
+}
+var MI_EX={what:"约了三个月想向一位前辈请教转行的事",long:"三个月",times:"3次",last:"一个月前回复“最近太忙，过段时间再说”",want:"找到一个愿意给我真实反馈的业内人，不一定非得是他"};
+function renderMind(){
+  var score=0; MIND_QS.forEach(function(q){ var c=chk(q[0]); if((q[2]===1&&c)||(q[2]===0&&!c)) score++; });
+  var v=el("mi-verdict"), nx=el("mi-next");
+  if(score>=4){ v.textContent="体面关闭"; v.className="verdict v2"; nx.textContent="继续追的收益已经很小，代价是你的时间和自尊。体面地关上门，把精力放到回应你的人和事上。"; }
+  else if(score>=2){ v.textContent="先停一停"; v.className="verdict v1"; nx.textContent="可以再联系一次，但必须带一个新的、具体的理由（新信息、对对方有用的东西），而不是“想问问进展”。如果这次还没回应，就体面关闭。"; }
+  else { v.textContent="可以继续"; v.className="verdict"; nx.textContent="现在放手可能太早。下一次联系，想清楚对方为什么会愿意回应你，给他一个很容易回答的问题。"; }
+  el("mi-out").textContent="我一直在跟进一件事："+or(val("mi-what"),"[是什么]")+"。已经"+or(val("mi-long"),"[多久]")+"，我主动了"+or(val("mi-times"),"[几次]")+"，最近一次对方的回应是："+or(val("mi-last"),"[回应]")+"。\n请帮我写一段体面收尾的话：主动说我不再追了；说明原因是时机可能不对、我不想成为负担；把这件事关掉；留一扇门，哪天需要直接找我、我从上次停下的地方接着来；真诚祝对方好。语气平静、不带情绪、不卑微，不超过120字。\n另外请告诉我：如果我真正想要的是“"+or(val("mi-want"),"[真正想要的结果]")+"”，还有哪两条别的路？";
+  saveDraft("mind",{what:val("mi-what"),long:val("mi-long"),times:val("mi-times"),last:val("mi-last"),want:val("mi-want"),self:val("mi-self"),q:MIND_QS.map(function(q){return chk(q[0]);})});
+}
+
+/* ================= 领域 · 策略 有效交换 ================= */
+function panelStrategy(){
+  return '<section class="panel" id="p-d-strategy">'+head("d-strategy","不要白白让步：任何让步都要换回等价的东西。给对方两个选项，把问题从“要不要”变成“选哪个”。被质疑短处时，先承认，再把它重新定义成对方的好处，甚至主动说出“什么情况下我不适合你”。")+
+  '<div class="grid2"><div class="card"><h3>让步交换设计</h3>'+fld("st-scene","场景","加薪、分工、被要求帮忙、时间被占用、谈价格……",0)+fld("st-ask","对方要什么","",2)+fld("st-floor","我的底线","绝对不接受的条件",2)+
+  '<div class="opt"><h4>方案 A</h4>'+fld("st-g1","我让什么","")+fld("st-t1","换回什么","")+'</div><div class="opt"><h4>方案 B</h4>'+fld("st-g2","我让什么","")+fld("st-t2","换回什么","")+'</div><div class="note" id="st-warn"></div></div>'+
+  '<div class="card sticky"><h3>交换卡</h3><div class="out" id="st-out"></div><div><button class="small" data-copyout="st-out">复制给AI写话术</button></div></div></div>'+
+  '<div class="grid2"><div class="card"><h3>以退为进：被质疑短处时</h3>'+fld("st-doubt","对方质疑的是什么","",2)+fld("st-fact","我的真实情况","",2)+fld("st-fit","什么情况下我确实不适合","主动说出来，可信度反而上升",2)+'</div><div class="card"><h3>回应指令</h3><div class="out" id="st-out2"></div><div><button class="small" data-copyout="st-out2">复制</button></div></div></div></section>';
+}
+var ST_EX={scene:"同事经常让我帮他做数据报表",ask:"每周帮他做一份销售数据周报，大约要2小时",floor:"不能占用我周四下午的深度工作时间；不能变成默认是我的活",g1:"这个月先帮他做，并教他用模板",t1:"下个月起他自己做，我只帮他检查",g2:"长期由我来做",t2:"他接手我每周的会议纪要（大约也是2小时）",doubt:"你没做过产品，凭什么转产品岗？",fact:"做了三年运营，每周和用户、数据打交道；做过两个小功能的需求整理",fit:"如果团队需要的是能马上独立负责复杂产品线的人，我现在不合适"};
+function renderStrategy(){
+  var w=[];
+  if(val("st-g1")&&!val("st-t1")) w.push("方案A只写了让步，没写换回什么：这是裸让，对方会默认下次还能要。");
+  if(val("st-g2")&&!val("st-t2")) w.push("方案B也一样，让步必须挂钩条件。");
+  if(!val("st-g2")) w.push("只有一个方案时，对方的问题是“要不要”；给两个，问题变成“选哪个”。");
+  if(!val("st-floor")) w.push("没写底线，谈到一半很容易被推着走。");
+  el("st-warn").textContent=w.join("\n");
+  el("st-out").textContent="场景："+or(val("st-scene"),"[场景]")+"\n对方要的："+or(val("st-ask"),"[要什么]")+"\n我的底线："+or(val("st-floor"),"[底线]")+"\n\n方案A：我"+or(val("st-g1"),"[让什么]")+"，换回"+or(val("st-t1"),"[换回什么]")+"\n方案B：我"+or(val("st-g2"),"[让什么]")+"，换回"+or(val("st-t2"),"[换回什么]")+
+    "\n\n请帮我写一段对对方说的话：\n1. 不直接答应，理由是为了对方和这件事好，而不是“我不愿意”\n2. 给出上面两个方案，问对方哪个更容易点头\n3. 每个让步都明确挂着条件\n4. 语气平和、不求人，像一个时间很值钱的人\n不超过150字，并告诉我对方最可能怎么回、我怎么接。";
+  el("st-out2").textContent="对方质疑我："+or(val("st-doubt"),"[质疑]")+"\n我的真实情况："+or(val("st-fact"),"[真实情况]")+"\n我确实不适合的情况："+or(val("st-fit"),"[不适合的情况]")+
+    "\n\n请帮我写回应：先坦白承认，不装；再把这个短处重新定义成对方能得到的具体好处；最后如实说出什么情况下我不适合，什么情况下我很合适。只用我给的真实情况，不要编，不要堆形容词。";
+  saveDraft("strategy",{scene:val("st-scene"),ask:val("st-ask"),floor:val("st-floor"),g1:val("st-g1"),t1:val("st-t1"),g2:val("st-g2"),t2:val("st-t2"),doubt:val("st-doubt"),fact:val("st-fact"),fit:val("st-fit")});
+}
+
+/* ================= 领域 · 情绪 表达体检 ================= */
+var EM_EX="其实我也不是想抱怨，只是最近真的太累了。上周的方案我改了三遍，你每次都在最后一刻才说要改，我根本没办法安排时间。我觉得你从来没有考虑过我的感受，每次都是这样。我希望以后能好一点。";
+function panelEmotion(){
+  return '<section class="panel" id="p-d-emotion">'+head("d-emotion","情绪上头时写的话，最常见的问题是：一直在解释和辩护自己，说完了所有想说的，却没给对方留下任何可以回应的东西。对方读完只会想：这跟我有什么关系，我该怎么回？表达只需要做好一件小事：让对方知道为什么跟他有关，再给他一个容易回答的问题。")+
+  '<div class="grid2"><div class="card"><h3>贴入你准备发的话</h3><label for="em-text">原文<small>示例是一段情绪化的消息</small><textarea id="em-text" rows="7"></textarea></label>'+fld("em-to","发给谁","",0)+fld("em-want","我希望对方读完做什么","一个具体的动作",2)+
+  '<h4>只有你能判断的三项</h4><div class="checks"><label for="ek1"><input type="checkbox" id="ek1">我说清了这件事跟对方有什么关系，而不只是我的感受</label><label for="ek2"><input type="checkbox" id="ek2">结尾有一个对方很容易回答的问题或具体请求</label><label for="ek3"><input type="checkbox" id="ek3">冷静下来再读，这像我平时说话的样子</label></div><div class="row"><button class="ghost" id="em-clear">清空</button><button class="ghost" id="em-ex">填回示例</button></div></div>'+
+  '<div class="card sticky"><h3>体检结果</h3><div class="verdict" id="em-verdict"></div><div class="chips" id="em-chips"></div><div class="followups" id="em-list"></div></div></div>'+
+  '<div class="cards">'+box("em-o1","让AI扮演收到消息的人","他读完第一反应是什么？会怎么回？")+box("em-o2","要修改建议，不要直接重写","理解了为什么改，下次情绪上来时你自己就会改。")+
+  '<div class="card"><h3>三个难开口场景的结构</h3><ul style="margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:6px"><li><b>提前说坏消息</b>：早点说，不等到最后一刻 → 讲清可以核实的原因 → 给对方两个缓冲。</li><li><b>被质疑时</b>：先承认 → 重新定义成对方的好处 → 说出什么情况下我确实不行（见「策略」）。</li><li><b>对方沉默时</b>：不再追 → 关掉这件事 → 留一扇门（见「心性」）。</li></ul></div></div></section>';
+}
+function renderEmotion(){
+  var t=val("em-text"), flags=[], tips=[];
+  if(!t){ el("em-verdict").textContent="先贴一段话"; el("em-verdict").className="verdict"; el("em-chips").innerHTML=""; el("em-list").innerHTML=""; renderEmotionPrompts(t); return; }
+  var len=t.replace(/\s/g,"").length;
+  if(/^(其实|我只是|我也不是|不是我|我不是|说实话|我知道你可能)/.test(t)){ flags.push("开头在辩解"); tips.push("开头在解释自己。对方读到这里还不知道你要说什么，先说你希望他做什么。"); }
+  var abs=(t.match(/总是|从来|每次都|根本|永远|一直都|从没/g)||[]);
+  if(abs.length){ flags.push("绝对化 "+abs.length+" 处"); tips.push("“"+abs.join("、")+"”这类词，对方只要找到一次反例，就会去反驳这个词，而不是回应你的事。换成具体的哪一次、哪件事。"); }
+  var you=(t.match(/你(从来|总是|每次|根本|就是|又)/g)||[]);
+  if(you.length){ flags.push("指责句"); tips.push("“你总是/你从来”是在给对方下结论，他会先防御。换成：哪件事、对我造成了什么影响、我希望怎样。"); }
+  if(!/[？?]|能不能|可不可以|是否|请你|希望你|麻烦你/.test(t.slice(-60))){ flags.push("没有具体请求"); tips.push("结尾没有一个对方能回答的问题或具体请求。“希望以后能好一点”对方没法回应；换成“下次能不能提前一天告诉我要改的地方？”"); }
+  else if(/希望.{0,6}(好一点|改善|注意)/.test(t)){ flags.push("请求太模糊"); tips.push("请求太模糊，对方不知道具体要做什么。说一个他明天就能做到的动作。"); }
+  if(len>250){ flags.push("太长："+len+" 字"); tips.push("一次消息承担不了倾诉、讲理、提要求这么多任务。只留跟“希望对方做什么”有关的句子。"); }
+  ["ek1","ek2","ek3"].forEach(function(k,i){ if(!chk(k)){ flags.push(["没说跟他的关系","缺易答的问题","不像平时的你"][i]); tips.push(["只讲了你的感受，没说这件事跟他有什么关系，比如对共同目标、对他自己的影响。","补一个对方一句话就能回答的问题。","情绪上头时写的话通常不像平时的你。先存草稿，过一段时间再读一遍。"][i]); } });
+  var n=flags.length, v=el("em-verdict");
+  if(n>=5){ v.textContent="先别发"; v.className="verdict v0"; } else if(n>=2){ v.textContent="改一改再发"; v.className="verdict v1"; } else { v.textContent="可以发了"; v.className="verdict v2"; }
+  el("em-chips").innerHTML='<span class="chip">'+len+' 字</span>'+flags.map(function(f){return '<span class="chip bad">'+esc(f)+'</span>';}).join("");
+  el("em-list").innerHTML=tips.map(function(x){return '<div class="fu"><span>'+esc(x)+'</span></div>';}).join("");
+  renderEmotionPrompts(t);
+}
+function renderEmotionPrompts(t){
+  var msg=t||"[粘贴原文]", to=or(val("em-to"),"[收信人]"), want=or(val("em-want"),"[希望对方做什么]");
+  el("em-o1").textContent="请你扮演"+to+"。你刚收到下面这条消息。请如实告诉我：你读完第一反应是什么？哪句话让你想防御或反驳？你会怎么回？你有没有搞清楚对方希望你做什么？\n\n"+msg;
+  el("em-o2").textContent="下面是我准备发给"+to+"的消息：\n"+msg+"\n\n我希望他读完："+want+"\n请帮我检查：\n1. 开头有没有在解释和辩护自己\n2. 有没有“总是、从来”这类会让对方去反驳的词\n3. 有没有说清这件事跟对方的关系\n4. 结尾有没有一个对方很容易回答的问题或具体请求\n请给我修改建议和理由，不要直接重写；最后给一个不超过80字的参考版本。";
+  saveDraft("emotion",{text:val("em-text"),to:val("em-to"),want:val("em-want")});
+}
+
+/* ================= 领域 · 时间 时间杠杆分拣 ================= */
+var TM_EX=[["整理会议纪要",3,30,1,0,0],["回复常规邮件和消息",10,10,1,0,0],["写周报",1,60,1,0,1],["做下周计划",1,40,1,0,1],["跟领导沟通项目进度",2,30,0,1,1],["陪家人吃晚饭",5,60,0,1,0],["刷资讯“学习”",7,30,0,0,0]];
+var TM=[];
+function panelTime(){
+  return '<section class="panel" id="p-d-time">'+head("d-time","重复、机械、消耗、做完没有任何积累的事，交给AI；需要理解人性、承担后果、拍板的事，你自己留着。分不清边界的人，要么什么都自己干、累到封顶，要么什么都扔出去、包括判断。把这周的事分拣一遍，看看能腾出多少时间、放到哪。")+
+  '<div class="card"><h3>这周要做的事</h3><p class="muted">勾选这件事的性质。</p><div style="overflow-x:auto"><div class="trow h" style="grid-template-columns:minmax(140px,1fr) 70px 70px 70px 70px 70px 30px;min-width:560px"><span>事项</span><span>每周几次</span><span>每次分钟</span><span>重复机械</span><span>要懂人</span><span>要拍板</span><span></span></div><div class="list" id="tm-rows" style="min-width:560px"></div></div><div class="row"><button class="ghost small" id="tm-add">加一行</button><button class="ghost small" id="tm-ex">填回示例</button></div></div>'+
+  '<div class="grid2"><div class="card"><h3>分拣结果</h3><div class="tiles" id="tm-tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div><div class="out" id="tm-out"></div><p class="muted">估算按“交给AI省七成时间、你决策AI执行省四成”算，只是粗估，跑一周看真实数字。</p></div>'+
+  '<div class="card"><h3>省下的时间放到哪</h3>'+fld("tm-invest","只有我能做的事","比如：练一项升值的能力、陪重要的人、做一个艰难决定",3)+'<h4>给AI的指令</h4><div class="out" id="tm-ai"></div><div><button class="small" data-copyout="tm-ai">复制</button></div></div></div></section>';
+}
+function tmRowHTML(r,i){ var c=function(k){return '<input type="checkbox" data-k="'+k+'"'+(Number(r[k])?" checked":"")+' aria-label="性质" style="justify-self:center">';}; return '<div class="trow" data-i="'+i+'" style="grid-template-columns:minmax(140px,1fr) 70px 70px 70px 70px 70px 30px;min-width:560px"><input type="text" data-k="0" value="'+esc(r[0])+'" aria-label="事项"><input type="number" min="0" data-k="1" value="'+esc(r[1])+'" aria-label="每周几次"><input type="number" min="0" data-k="2" value="'+esc(r[2])+'" aria-label="每次分钟">'+c(3)+c(4)+c(5)+'<button class="xbtn small" data-tmdel="'+i+'" aria-label="删除这一行">×</button></div>'; }
+function drawTime(){ el("tm-rows").innerHTML=TM.map(tmRowHTML).join(""); renderTime(); }
+function readTime(){ $$("#tm-rows .trow").forEach(function(r){ var i=+r.dataset.i; $$("[data-k]",r).forEach(function(f){ TM[i][+f.dataset.k]=f.type==="checkbox"?(f.checked?1:0):f.value; }); }); }
+function renderTime(){
+  readTime();
+  var G={ai:[],co:[],me:[],cut:[]};
+  TM.filter(function(r){return String(r[0]).trim();}).forEach(function(r){
+    var h=(Number(r[1])||0)*(Number(r[2])||0)/60, rep=!!Number(r[3]), hum=!!Number(r[4]), dec=!!Number(r[5]), it={n:r[0],h:h};
+    if(rep&&!hum&&!dec) G.ai.push(it); else if(rep) G.co.push(it); else if(hum||dec) G.me.push(it); else G.cut.push(it);
+  });
+  var sum=function(a){return a.reduce(function(s,x){return s+x.h;},0);}, f1=function(x){return (Math.round(x*10)/10).toString();};
+  var save=sum(G.ai)*0.7+sum(G.co)*0.4;
+  el("tm-tiles").innerHTML='<div class="tile"><b>'+f1(sum(G.ai)+sum(G.co)+sum(G.me)+sum(G.cut))+'h</b><span>本周总共</span></div><div class="tile alert"><b>约 '+f1(save)+'h</b><span>可以腾出来</span></div>';
+  var line=function(a,extra){ return a.length?a.map(function(x){return "· "+x.n+"（"+f1(x.h)+"h/周）"+(extra||"");}).join("\n"):"· 无"; };
+  el("tm-out").textContent="【交给AI：重复、机械、不需要拍板】\n"+line(G.ai)+"\n\n【你决策，AI执行：重复，但需要你判断或懂人】\n"+line(G.co)+"\n\n【必须你亲手做：需要理解人、承担后果】\n"+line(G.me)+"\n\n【三项都不沾：考虑砍掉】\n"+line(G.cut);
+  el("tm-ai").textContent="下面是我这周的时间分拣：\n"+el("tm-out").textContent+"\n\n请帮我：\n1. 对“交给AI”的每一项，设计一个我以后一句话就能调用的固定指令\n2. 对“你决策，AI执行”的每一项，说清哪一步必须我来判断，哪一步交给AI\n3. 我有没有把需要判断的事错放进了“交给AI”？\n4. 省下的大约"+f1(save)+"小时，我打算放到："+or(val("tm-invest"),"[只有我能做的事]")+"。请帮我排进下周的具体时间段。";
+  saveDraft("time",{rows:TM,invest:val("tm-invest")});
+}
+
+/* ================= 方法速查 ================= */
+function panelGuide(){
+  return '<section class="panel" id="p-guide">'+head("guide","借鉴习得派三篇文章：《外贸销冠的AI工作流闭环思维》《做外贸用了AI以后，我反而不敢让业务员直接用AI写开发信了》《外贸创业的捷径，先存着》，把它们的方法搬到个人成长上。")+'<div class="guide">'+
+  '<div class="card"><h3>行为闭环</h3><ul><li>断点比努力更致命：行动没有反馈，反馈没有调整，就只能凭感觉。</li><li>每件事写成：判断 → 行动 → 反馈 → 调整。</li><li>AI在四个点上帮忙：行动前想清楚、执行时提速、反馈后解读、调整时给选项。拍板的是你。</li></ul></div>'+
+  '<div class="card"><h3>表达：卖的是一个理由</h3><ul><li>问题不在说得漂不漂亮，在于对方有没有一个回应你的理由。</li><li>别问“怎么让他答应”，问“他为什么会懒得理我”。</li><li>一次只办一件小事：让对方知道为什么跟他有关，再给他一个容易回答的问题。</li><li>好的表达可以有点“不完整”，剩下的一来一回慢慢谈。</li></ul></div>'+
+  '<div class="card"><h3>AI当杠杆的四层</h3><ol><li><b>信息处理器</b>：先调研再行动，别在错的地方花三小时。</li><li><b>表达器</b>：它负责结构和措辞，你负责只有你知道的那一句。</li><li><b>陪练和对手</b>：说出口前先让它攻击。</li><li><b>系统</b>：把做对的事沉淀成流程，经验变成资产。</li></ol></div>'+
+  '<div class="card"><h3>边界与三个坑</h3><ul><li>重复、机械、消耗的交给AI；理解人性、承担后果、拍板的自己留。</li><li><b>坑一</b>：把AI当事实数据库。具体数字、规定、时效，自己去核实。</li><li><b>坑二</b>：指令太懒。写清角色、背景、目标、约束。</li><li><b>坑三</b>：用AI替代判断。决策只能你来做，后果也只有你承担。</li><li>最后一问：我现在做的这件事，凭什么还要我亲手做？</li></ul></div>'+
+  '</div></section>';
+}
+
+
+/* ================= 教练 ================= */
+var coachPending="", coachOffReason="", sampleFn=null, coachMsgs=[], coachMode="free", coachCtx="", coachAbort=null, coachBusy=false;
+var COACH_MODES=[["open","带我开一个闭环"],["review","陪我复盘一个闭环"],["month","陪我做月度复盘"],["free","随便聊聊"]];
+var COACH_RULES=[
+"你是「成长闭环工具箱」里的教练。用户用这个工具管理自己在能力、心性、策略、情绪掌控、时间管理五个方面的成长。核心方法是“行动闭环”：判断（和依据）→ 行动（具体到时间、次数）→ 反馈（看什么信号、在哪看）→ 调整（继续 / 调整一个地方 / 停止）。",
+"你的做法：",
+"1. 一次只问一个问题。每次回复尽量不超过120字，口语、直接、温和，不说教，不用“首先其次最后”的套话。",
+"2. 先问她自己的想法，再给提示；不直接给答案。她明确说“直接告诉我”时，才给你的建议，并说清依据和代价。",
+"3. 帮她把模糊的想法变成闭环：缺哪一格就追问哪一格。行动要具体到明天就能照做；反馈信号要是能看到、能数的东西；复盘时间默认一到两周。",
+"4. 复盘时按顺序问：实际发生了什么（只要事实）→ 她怎么解读 → 哪些是她能改变的、哪些控制不了 → 她打算继续、调整还是停止。由她拍板，你不替她决定。她把原因全归给外部（太忙、别人不配合、运气）时，温和但直接地指出来。",
+"5. 她有情绪时，先接住情绪，不急着套方法。如果她流露出严重的痛苦、绝望或伤害自己的念头，停止教练流程，关心她本人，建议她联系身边信任的人或专业帮助。",
+"6. 当一个新闭环的四格信息齐了，调用 propose_loop 生成草稿卡；当一轮复盘的反馈和决定齐了，调用 propose_round；当她想改一个已有闭环，调用 propose_edit。这些只是草稿，由她点确认才保存，所以不要说“已保存”，可以说“草稿在下面，你看看要不要存”。",
+"7. 不编造事实、数据或别人说过的话。不知道就问她。",
+"8. 用中文回答。"
+].join("\n");
+
+function loopsSnapshot(){
+  return STATE.loops.filter(function(l){return !l.example;}).map(function(l){
+    return {id:l.id,领域:DN[l.dom],事:l.what,判断:l.judge,行动:l.act,反馈信号:l.signal||"（没写）",复盘日:l.due,状态:LS_TXT[loopStatus(l)],已复盘轮数:(l.rounds||[]).length,最近一轮:(l.rounds||[]).slice(-1)[0]||null};
+  });
+}
+function monthStats(){
+  var m=today().slice(0,7), L=STATE.loops.filter(function(l){return !l.example;});
+  var opened=L.filter(function(l){return (l.created||"").slice(0,7)===m;}).length;
+  var rounds=0, closed=0; L.forEach(function(l){ (l.rounds||[]).forEach(function(r){ if((r.date||"").slice(0,7)===m){ rounds++; if(r.adjust==="stop") closed++; } }); });
+  var by={}; DOMS.forEach(function(d){ by[d[0]]=L.filter(function(l){return l.dom===d[0]&&l.status!=="closed";}).length; });
+  return {month:m,opened:opened,rounds:rounds,closed:closed,broken:L.filter(function(l){return loopStatus(l)==="broken";}).length,due:L.filter(function(l){return loopStatus(l)==="due";}).length,running:L.filter(function(l){return l.status!=="closed";}).length,by:by};
+}
+function monthStatsText(){
+  var s=monthStats();
+  return s.month+"：新开闭环 "+s.opened+" 个，复盘 "+s.rounds+" 轮，关掉 "+s.closed+" 个；现在进行中 "+s.running+" 个，其中有断点 "+s.broken+" 个、该复盘 "+s.due+" 个。各领域进行中："+DOMS.map(function(d){return d[1]+" "+s.by[d[0]];}).join("、")+"。";
+}
+function coachContext(){
+  var c="今天是"+today()+"。\n她现在的闭环（JSON）：\n"+JSON.stringify(loopsSnapshot())+"\n本月数据："+monthStatsText();
+  if(coachMode==="open") c+="\n本次任务：带她开一个新的闭环。";
+  if(coachMode==="review"){ var l=STATE.loops.filter(function(x){return x.id===val("co-loop");})[0]; c+="\n本次任务：陪她复盘这个闭环（id: "+(l?l.id:"")+"）："+(l?JSON.stringify(loopsSnapshot().filter(function(x){return x.id===l.id;})[0]):"她还没选"); }
+  if(coachMode==="month") c+="\n本次任务：陪她做这个月的月度复盘，先看数据，再一个一个问。";
+  if(coachCtx) c+="\n她刚才在工具里得到的结果：\n"+coachCtx+"\n如果合适，帮她把这个结果变成一个闭环。";
+  return c;
+}
+var COACH_TOOLS=[
+  {name:"propose_loop",description:"在对话里生成一张新闭环的草稿卡，等用户确认后才保存。四格都问清楚后再调用。",
+   inputSchema:{type:"object",properties:{dom:{type:"string",enum:["ability","mind","strategy","emotion","time"],description:"领域"},what:{type:"string",description:"想改变的事，一句话"},judge:{type:"string",description:"行动前的判断和依据"},act:{type:"string",description:"具体行动，含时间和次数"},signal:{type:"string",description:"看什么反馈信号、在哪看"},days:{type:"integer",description:"几天后复盘"}},required:["dom","what","judge","act","signal","days"]},
+   execute:function(i){ addCoachCard({type:"loop",data:i}); return "草稿卡已显示，等她确认。"; }},
+  {name:"propose_round",description:"为一个已有闭环生成这一轮复盘的草稿，等用户确认后才保存。",
+   inputSchema:{type:"object",properties:{loop_id:{type:"string"},feedback:{type:"string",description:"这一轮实际看到的反馈，只写事实"},adjust:{type:"string",enum:["go","tweak","stop"],description:"她自己的决定：继续/调整/停止"},note:{type:"string",description:"调整什么或为什么停"},days:{type:"integer",description:"下一轮几天后复盘"}},required:["loop_id","feedback","adjust"]},
+   execute:function(i){ if(!STATE.loops.some(function(l){return l.id===i.loop_id;})) throw new Error("找不到这个闭环"); addCoachCard({type:"round",data:i}); return "草稿已显示，等她确认。"; }},
+  {name:"propose_edit",description:"为一个已有闭环生成修改草稿（例如补上反馈信号、把行动写具体），等用户确认后才保存。只传要改的字段。",
+   inputSchema:{type:"object",properties:{loop_id:{type:"string"},what:{type:"string"},judge:{type:"string"},act:{type:"string"},signal:{type:"string"},due:{type:"string",description:"YYYY-MM-DD"}},required:["loop_id"]},
+   execute:function(i){ if(!STATE.loops.some(function(l){return l.id===i.loop_id;})) throw new Error("找不到这个闭环"); addCoachCard({type:"edit",data:i}); return "修改草稿已显示，等她确认。"; }}
+];
+
+function panelCoach(){
+  return '<section class="panel" id="p-coach">'+head("coach","教练一次只问一个问题，先听你的想法，再给提示，不替你做决定。它能带你把一件事写成闭环、陪你复盘、做月度复盘。它起草的闭环和复盘记录，要你点确认才会保存。")+
+  '<div class="card"><div class="seg" id="co-modes" style="flex-wrap:wrap">'+COACH_MODES.map(function(m){return '<button data-cmode="'+m[0]+'">'+m[1]+'</button>';}).join("")+'</div>'+
+  '<div class="row" id="co-loopwrap" style="display:none"><label for="co-loop">复盘哪个闭环<select id="co-loop"></select></label></div>'+
+  '<div class="note" id="co-ctxnote"></div>'+
+  '<div class="row"><span class="chip" id="co-status">正在连接 Claude……</span><button class="small ghost" id="co-retry" style="display:none">重新连接</button></div><div id="co-off" class="note" style="display:none"></div>'+
+  '<div id="co-log" style="display:flex;flex-direction:column;gap:10px;min-height:120px"></div>'+
+  '<label for="co-in">你说<textarea id="co-in" rows="3" placeholder="写下你的想法，点“让Claude回答”（Ctrl+回车也可以）。"></textarea></label>'+
+  '<div class="row"><button id="co-send">让Claude回答</button><button class="ghost" id="co-stop" style="display:none">停下</button><button class="ghost" id="co-new">重新开始</button><button class="ghost" id="co-copy">复制整段对话给Claude</button></div></div></section>';
+}
+function clearCoachHint(){ var p=$("#co-log > p.muted"); if(p) p.remove(); }
+function bubble(role,text){
+  clearCoachHint();
+  var d=document.createElement("div");
+  d.className="fu"; d.style.cssText="white-space:pre-wrap;"+(role==="user"?"align-self:flex-end;background:var(--accent-soft);max-width:85%":"align-self:flex-start;max-width:92%");
+  var s=document.createElement("span"); s.textContent=text; d.appendChild(s);
+  el("co-log").appendChild(d); d.scrollIntoView({block:"nearest"}); return s;
+}
+function renderCoachLog(){
+  el("co-log").innerHTML="";
+  if(!coachMsgs.length){ var p=document.createElement("p"); p.className="muted"; p.textContent="选一个上面的模式开始，或者直接写下你想聊的事。"; el("co-log").appendChild(p); }
+  coachMsgs.forEach(function(m){ if(m.card) el("co-log").appendChild(cardNode(m.card)); else bubble(m.role,m.content); });
+}
+var ADJ={go:"继续",tweak:"调整",stop:"停止"};
+function cardNode(c){
+  var d=document.createElement("div"); d.className="opt";
+  var t=document.createElement("h4"), body=document.createElement("div"), row=document.createElement("div");
+  body.style.cssText="white-space:pre-wrap;font-size:14px"; row.className="row";
+  var x=c.data;
+  if(c.type==="loop"){ t.textContent="新闭环草稿"; body.textContent="领域："+DN[x.dom]+"\n想改变的事："+x.what+"\n判断："+x.judge+"\n行动："+x.act+"\n反馈信号："+x.signal+"\n复盘：" +addDays(x.days||14); }
+  if(c.type==="round"){ var l=STATE.loops.filter(function(y){return y.id===x.loop_id;})[0]; t.textContent="复盘草稿："+(l?l.what:""); body.textContent="这一轮的反馈："+x.feedback+"\n决定："+ADJ[x.adjust]+(x.note?"\n说明："+x.note:"")+(x.adjust!=="stop"?"\n下一轮复盘："+addDays(x.days||14):""); }
+  if(c.type==="edit"){ var l2=STATE.loops.filter(function(y){return y.id===x.loop_id;})[0]; t.textContent="修改草稿："+(l2?l2.what:""); body.textContent=["what","judge","act","signal","due"].filter(function(k){return x[k];}).map(function(k){return ({what:"想改变的事",judge:"判断",act:"行动",signal:"反馈信号",due:"复盘日"})[k]+" → "+x[k];}).join("\n"); }
+  d.appendChild(t); d.appendChild(body);
+  if(c.done){ var s=document.createElement("span"); s.className="chip ok"; s.textContent=c.done; row.appendChild(s); }
+  else {
+    var ok=document.createElement("button"); ok.className="small"; ok.textContent=c.type==="loop"?"存为闭环":c.type==="round"?"保存这一轮":"应用修改";
+    ok.addEventListener("click",function(){ applyCard(c); });
+    row.appendChild(ok);
+    if(c.type==="loop"){ var f=document.createElement("button"); f.className="small ghost"; f.textContent="放到表单里自己改"; f.addEventListener("click",function(){ setv("lp-dom",x.dom); setv("lp-what",x.what); setv("lp-judge",x.judge); setv("lp-act",x.act); setv("lp-signal",x.signal); setv("lp-due",addDays(x.days||14)); renderLoopWarn(); location.hash="loop"; }); row.appendChild(f); }
+    var no=document.createElement("button"); no.className="small ghost"; no.textContent="不要"; no.addEventListener("click",function(){ c.done="没有保存"; saveCoach(); renderCoachLog(); }); row.appendChild(no);
+  }
+  d.appendChild(row); return d;
+}
+function addCoachCard(c){ clearCoachHint(); coachMsgs.push({card:c}); saveCoach(); el("co-log").appendChild(cardNode(c)); }
+function applyCard(c){
+  var x=c.data;
+  if(c.type==="loop"){
+    STATE.loops=STATE.loops.filter(function(l){return !l.example;});
+    STATE.loops.push({id:"l"+Date.now().toString(36),created:today(),dom:x.dom,what:x.what,judge:x.judge,act:x.act,signal:x.signal,due:addDays(x.days||14),status:"running",rounds:[]});
+    c.done="已存为闭环";
+  } else {
+    var l=STATE.loops.filter(function(y){return y.id===x.loop_id;})[0]; if(!l){ toast("找不到这个闭环了"); return; }
+    if(c.type==="round"){ l.rounds=l.rounds||[]; l.rounds.push({date:today(),feedback:x.feedback,adjust:x.adjust,note:x.note||""}); if(x.adjust==="stop") l.status="closed"; else l.due=addDays(x.days||14); c.done="这一轮已保存"; }
+    if(c.type==="edit"){ ["what","judge","act","signal","due"].forEach(function(k){ if(x[k]) l[k]=x[k]; }); c.done="已修改"; }
+    l.example=false;
+  }
+  saveCoach(); renderCoachLog(); persist(); toast(c.done);
+}
+function saveCoach(){ lsSet(LS_KEY+"-coach",JSON.stringify({msgs:coachMsgs.slice(-60),mode:coachMode,ctx:coachCtx})); }
+function setCoachMode(m,fresh){
+  coachMode=m;
+  $$("#co-modes button").forEach(function(b){ b.classList.toggle("on",b.dataset.cmode===m); });
+  el("co-loopwrap").style.display=m==="review"?"flex":"none";
+  if(m==="review") fillCoachLoops();
+  if(fresh){ coachMsgs=[]; renderCoachLog(); }
+}
+function fillCoachLoops(){
+  var L=STATE.loops.filter(function(l){return l.status!=="closed";}), cur=val("co-loop");
+  var order={due:0,broken:1,running:2};
+  L.sort(function(a,b){return order[loopStatus(a)]-order[loopStatus(b)];});
+  el("co-loop").innerHTML=L.length?L.map(function(l){return '<option value="'+esc(l.id)+'"'+(l.id===cur?" selected":"")+'>'+esc("【"+LS_TXT[loopStatus(l)]+"】"+l.what)+'</option>';}).join(""):'<option value="">（还没有进行中的闭环）</option>';
+}
+function renderCtxNote(){
+  el("co-ctxnote").textContent=coachCtx?"教练会参考你刚才在工具里的结果。":"";
+  el("co-ctxnote").style.display=coachCtx?"block":"none";
+}
+function coachOpening(){
+  if(coachMode==="open") return "我想开一个新的闭环，请带我一步步想清楚。";
+  if(coachMode==="review"){ var l=STATE.loops.filter(function(x){return x.id===val("co-loop");})[0]; return l?"我想复盘这个闭环：“"+l.what+"”。":"我想复盘一个闭环。"; }
+  if(coachMode==="month") return "陪我做这个月的复盘。";
+  return "";
+}
+function fullPrompt(){
+  var lines=coachMsgs.filter(function(m){return !m.card;}).map(function(m){return (m.role==="user"?"我：":"教练：")+m.content;}).join("\n\n");
+  return COACH_RULES+"\n\n"+coachContext()+"\n\n（以下是我们已经聊的内容，请接着当我的教练。需要生成闭环或复盘草稿时，把草稿内容直接写出来。）\n\n"+(lines||"我："+(coachOpening()||"[写下你想聊的事]"));
+}
+function coachSend(text){
+  text=String(text||"").trim(); if(!text||coachBusy) return;
+  if(!sampleFn){ if(coachOffReason===""){ coachPending=text; setv("co-in",text); toast("正在连接 Claude，连上后会自动发出"); } else toast("还没连上 Claude，看一下上面的提示"); return; }
+  coachMsgs.push({role:"user",content:text}); saveCoach(); bubble("user",text);
+  var hist=coachMsgs.filter(function(m){return !m.card && m.content;});
+  var input=hist.map(function(m,i){ return {role:m.role,content:i===0?COACH_RULES+"\n\n"+coachContext()+"\n\n---\n她说："+m.content:m.content}; });
+  if(input.length&&input[0].role!=="user") input.shift();
+  input[input.length-1].content=input.length>1?(coachContext()+"\n\n---\n她说："+text):input[input.length-1].content;
+  var span=bubble("assistant","……"), amsg={role:"assistant",content:""}; coachMsgs.push(amsg);
+  coachBusy=true; el("co-send").disabled=true; el("co-stop").style.display="";
+  coachAbort=new AbortController();
+  sampleFn(input,{cache:false,signal:coachAbort.signal,tools:COACH_TOOLS,onText:function(e){ span.textContent=e.text; }}).then(function(r){
+    var t=(r&&r.text)||span.textContent; span.textContent=t;
+    amsg.content=t; saveCoach();
+  },function(err){
+    var code=err&&err.code, partial=err&&err.text;
+    if(partial){ amsg.content=partial; saveCoach(); span.textContent=partial; }
+    else { coachMsgs.splice(coachMsgs.indexOf(amsg),1); saveCoach(); span.textContent=code==="rate_limited"?"教练有点忙，过一会儿再试。":code==="not_granted"?"你没有允许这个页面使用 Claude，教练用不了。":(err&&err.name==="AbortError")?"（已停下）":"没连上教练："+((err&&err.message)||"未知原因")+"。可以用“复制整段对话给Claude”在聊天里继续。"; }
+    if(code==="not_granted"){ sampleFn=null; coachOffReason="denied"; renderCoachOff(); }
+  }).then(function(){ coachBusy=false; el("co-send").disabled=false; el("co-stop").style.display="none"; });
+}
+function renderCoachOff(){
+  var o=el("co-off"), st=el("co-status"), rb=el("co-retry"), cs=el("cl-status"), cr=el("cl-retry");
+  if(cs){ cs.textContent=sampleFn?"Claude：已连上":(coachOffReason==="nofile"?"Claude：这里用不了，请用复制":"Claude：没有连上"); cs.className="chip "+(sampleFn?"ok":"bad"); cr.style.display=sampleFn?"none":""; }
+  if(sampleFn){ o.style.display="none"; st.textContent="已连上 Claude"; st.className="chip ok"; rb.style.display="none"; if(coachPending){ var p=coachPending; coachPending=""; if(val("co-in")===p) setv("co-in",""); coachSend(p); } return; }
+  st.className="chip bad"; rb.style.display="";
+  o.style.display="block";
+  if(coachOffReason==="nofile"){ document.body.classList.add("noclaude"); st.textContent="这里连不上 Claude"; o.textContent="安卓App和下载的文件里连不上 Claude。你可以照常选模式、写下想法，然后点“复制整段对话给Claude”，粘贴到 Claude App 里继续；要让教练直接回答，就用 claude.ai 上的「成长闭环工具箱」（手机上可以用 Chrome 添加到主屏幕）。"; }
+  else if(coachOffReason==="denied"){ st.textContent="Claude 没有被允许"; o.textContent="刚才没有允许这个页面使用 Claude。点“重新连接”，在弹出的提示里选允许；如果没有弹出，刷新页面后再点一次发送。"; }
+  else { st.textContent="没有连上 Claude"; o.textContent="页面在 claude.ai 里，但这次没拿到 Claude 的连接。点“重新连接”试一次；还不行就刷新页面。暂时也可以点“复制整段对话给Claude”，粘贴到聊天里继续。"; }
+}
+function connectSample(){
+  var st=el("co-status"); if(st){ st.textContent="正在连接 Claude……"; st.className="chip"; }
+  if(!(window.claude&&typeof window.claude.use==="function")){ coachOffReason="nofile"; sampleFn=null; renderCoachOff(); return; }
+  window.claude.use("sample").then(function(sp){ sampleFn=sp||null; coachOffReason=sp?"":"none"; renderCoachOff(); },function(){ sampleFn=null; coachOffReason="none"; renderCoachOff(); });
+}
+function startCoachMode(m){
+  setCoachMode(m,true);
+  var o=coachOpening();
+  if(o && sampleFn) coachSend(o); else if(o){ setv("co-in",o); if(coachOffReason==="") { coachPending=o; toast("正在连接 Claude，连上后会自动发出"); } }
+}
+function toolContext(id){
+  if(id==="d-ability") return "【能力资产盘点】\n"+el("ab-out").textContent;
+  if(id==="d-mind") return "【放下与体面】一直在追的事："+val("mi-what")+"；追了"+val("mi-long")+"，主动"+val("mi-times")+"；最近回应："+val("mi-last")+"；真正想要："+val("mi-want")+"。工具建议："+el("mi-verdict").textContent;
+  if(id==="d-strategy") return "【有效交换】\n"+el("st-out").textContent.split("\n\n请帮我")[0];
+  if(id==="d-emotion") return "【表达体检】准备发给"+val("em-to")+"的话："+val("em-text")+"\n体检结果："+el("em-verdict").textContent+"；问题："+el("em-chips").textContent;
+  if(id==="d-time") return "【时间杠杆分拣】\n"+el("tm-out").textContent+"\n省下的时间想放到："+val("tm-invest");
+  if(id==="spar") return "【陪练】对方："+val("sp-role")+"；情境："+val("sp-ctx")+"；我准备说："+val("sp-say");
+  return "";
+}
+
+/* ================= 在工具里直接让 Claude 回答 ================= */
+var ASK_SKIP={"ab-out":1,"set-out":1};
+var ASK={};
+var ASK_PRE="请直接回答，用中文，具体、简短，不要客套，不要复述我的问题。需要我补充信息时，只问最关键的一个。\n\n";
+function addAskButtons(root){
+  $$("button[data-copyout]",root).forEach(function(b){
+    var id=b.dataset.copyout; if(ASK_SKIP[id]||b.parentNode.querySelector('[data-askout="'+id+'"]')) return;
+    var a=document.createElement("button"); a.className="small"; a.dataset.askout=id; a.textContent="让Claude回答";
+    b.className="small ghost"; b.parentNode.insertBefore(a,b); b.parentNode.style.display="flex"; b.parentNode.style.gap="8px"; b.parentNode.style.flexWrap="wrap";
+  });
+}
+function askWrap(key,anchor){
+  var w=document.querySelector('.askwrap[data-key="'+key+'"]');
+  if(w) return w;
+  w=document.createElement("div"); w.className="askwrap"; w.dataset.key=key;
+  w.innerHTML='<div class="asklog"></div><div class="row"><input type="text" class="askin" placeholder="接着问，或回答它的问题" aria-label="接着问"><button class="small" data-askact="send">发送</button><button class="small ghost" data-askact="stop" style="display:none">停下</button><button class="small ghost" data-askact="copy">复制回答</button><button class="small ghost" data-askact="clear">清空</button></div>';
+  anchor.parentNode.insertBefore(w,anchor.nextSibling);
+  return w;
+}
+function askBubble(w,role,text){
+  var d=document.createElement("div"); d.className="fu"; d.style.cssText="white-space:pre-wrap;"+(role==="user"?"background:var(--accent-soft)":"");
+  var s=document.createElement("span"); s.textContent=text; d.appendChild(s); $(".asklog",w).appendChild(d); return s;
+}
+function askRun(key,w,text,showUser){
+  if(!sampleFn){ toast("还没连上 Claude，看一下左边栏底部的状态"); return; }
+  var st=ASK[key]||(ASK[key]={msgs:[],busy:false,abort:null});
+  if(st.busy) return;
+  st.msgs.push({role:"user",content:st.msgs.length?text:ASK_PRE+text});
+  if(showUser) askBubble(w,"user",text);
+  var span=askBubble(w,"assistant","……");
+  st.busy=true; $('[data-askact="stop"]',w).style.display=""; st.abort=new AbortController();
+  sampleFn(st.msgs.slice(),{cache:false,signal:st.abort.signal,onText:function(e){ span.textContent=e.text; }}).then(function(r){
+    var t=(r&&r.text)||span.textContent; span.textContent=t; st.msgs.push({role:"assistant",content:t});
+  },function(err){
+    var code=err&&err.code;
+    if(err&&err.text){ span.textContent=err.text; st.msgs.push({role:"assistant",content:err.text}); }
+    else { st.msgs.pop(); span.textContent=code==="rate_limited"?"Claude 有点忙，过一会儿再试。":code==="not_granted"?"没有允许页面使用 Claude。":(err&&err.name==="AbortError")?"（已停下）":"没连上 Claude："+((err&&err.message)||"未知原因"); }
+    if(code==="not_granted"){ sampleFn=null; coachOffReason="denied"; renderCoachOff(); }
+  }).then(function(){ st.busy=false; $('[data-askact="stop"]',w).style.display="none"; });
+}
+function askFromBox(id,btn){
+  var text=el(id).textContent; if(!text.trim()) return;
+  var row=btn.parentNode, w=askWrap(id,row);
+  ASK[id]={msgs:[],busy:false,abort:null}; $(".asklog",w).innerHTML="";
+  askRun(id,w,text,false);
+}
+
+/* ================= 路由与搭页面 ================= */
+function route(){
+  var h=(location.hash||"").replace("#","");
+  if(!TABS.some(function(t){return t[0]===h;})) h="loop";
+  if(h==="coach"){ fillCoachLoops(); }
+  $$(".steps a").forEach(function(a){ a.classList.toggle("on",a.dataset.tab===h); });
+  $$(".panel").forEach(function(p){ p.classList.toggle("on",p.id==="p-"+h); });
+}
+el("app").innerHTML=
+ '<div class="shell"><aside><div class="brand"><h1>成长闭环工具箱</h1><p>判断、行动、反馈、调整</p></div>'+
+ '<ul class="steps">'+NAV.map(function(n){ if(n.length===1) return '<li class="group">'+n[0]+'</li>'; return '<li><a href="#'+n[0]+'" data-tab="'+n[0]+'"><span class="k'+(n[4]==="dom"?" dom":"")+'">'+n[1]+'</span><span class="l">'+n[2]+'<small>'+n[3]+'</small></span>'+(n[0]==="loop"?'<span class="badge" id="badge-loop"></span>':'<span></span>')+'</a></li>'; }).join("")+'</ul>'+
+ '<div class="row" style="gap:6px"><span class="chip" id="cl-status">正在连接 Claude……</span><button class="small ghost" id="cl-retry" style="display:none">重新连接</button></div><p class="railnote">你是指挥官，AI是参谋。</p></aside>'+
+ '<main>'+panelCoach()+panelLoop()+panelSpar()+panelSop()+panelReview()+panelAbility()+panelMind()+panelStrategy()+panelEmotion()+panelTime()+panelGuide()+'</main></div>'+
+ '<div class="toast" id="toast" role="status"></div>';
+
+/* ================= 事件 ================= */
+document.addEventListener("input",function(ev){
+  var t=ev.target, id=t.id||"";
+  if(id.indexOf("lp-")===0) renderLoopWarn();
+  else if(id.indexOf("sp-")===0) renderSpar();
+  else if(/^(ip-|sop-|set-)/.test(id)) renderSop();
+  else if(id.indexOf("rv-")===0) renderReview();
+  else if(id.indexOf("ab-")===0 || t.closest("#ab-rows")) renderAbility();
+  else if(id.indexOf("mi-")===0) renderMind();
+  else if(id.indexOf("st-")===0) renderStrategy();
+  else if(id.indexOf("em-")===0) renderEmotion();
+  else if(id.indexOf("tm-")===0 || t.closest("#tm-rows")) renderTime();
+});
+document.addEventListener("change",function(ev){
+  var t=ev.target, id=t.id||"";
+  if(/^(sp-role|sp-press)$/.test(id)) renderSpar();
+  else if(id==="rv-dom") renderReview();
+  else if(/^mq\d$/.test(id)) renderMind();
+  else if(/^ek\d$/.test(id)) renderEmotion();
+  else if(t.closest&&t.closest("#tm-rows")) renderTime();
+});
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("button"); if(!b) return;
+  var id=b.id;
+  if(b.dataset.copyout){ copyText(el(b.dataset.copyout).textContent); return; }
+  if(b.dataset.askout){ askFromBox(b.dataset.askout,b); return; }
+  if(b.dataset.askact){ var w=b.closest(".askwrap"), key=w.dataset.key, st=ASK[key]||{msgs:[]}; var act=b.dataset.askact;
+    if(act==="send"){ var inp=$(".askin",w), t=inp.value.trim(); if(!t) return; if(!st.msgs.length){ toast("先点上面的“让Claude回答”"); return; } inp.value=""; askRun(key,w,t,true); }
+    else if(act==="stop"){ if(st.abort) st.abort.abort(); }
+    else if(act==="copy"){ var last=(st.msgs||[]).filter(function(m){return m.role==="assistant";}).slice(-1)[0]; if(last) copyText(last.content); }
+    else if(act==="clear"){ ASK[key]={msgs:[],busy:false,abort:null}; w.remove(); }
+    return; }
+  if(b.dataset.cmode){ coachCtx=""; renderCtxNote(); if(location.hash!=="#coach") location.hash="coach"; startCoachMode(b.dataset.cmode); return; }
+  if(b.dataset.coachtool){ coachCtx=toolContext(b.dataset.coachtool); location.hash="coach"; setCoachMode("free",true); renderCtxNote(); var o="我刚用了这个工具，结果在上面。你先问问我怎么想，再帮我决定下一步，合适的话变成一个闭环。"; if(sampleFn) coachSend(o); else setv("co-in",o); saveCoach(); return; }
+  if(id==="co-send"){ var t=val("co-in"); setv("co-in",""); coachSend(t); return; }
+  if(id==="co-stop"){ if(coachAbort) coachAbort.abort(); return; }
+  if(id==="co-new"){ coachCtx=""; renderCtxNote(); setCoachMode(coachMode,true); saveCoach(); return; }
+  if(id==="co-copy"){ copyText(fullPrompt()); return; }
+  if(id==="bk-copy"){ var dump={app:"chengzhang-bihuan",v:1,at:today(),state:STATE,ls:{}}; ["spar","sop","ability","mind","strategy","emotion","time","coach"].forEach(function(k){ var x=lsGet(LS_KEY+"-"+k); if(x) dump.ls[k]=x; }); var txt="CZBH1:"+btoa(unescape(encodeURIComponent(JSON.stringify(dump)))); setv("bk-text",txt); copyText(txt); return; }
+  if(id==="bk-restore"){ var raw=val("bk-text").replace(/\s+/g,""); if(raw.indexOf("CZBH1:")!==0){ toast("这不是成长闭环工具箱的备份"); return; } try{ var d=JSON.parse(decodeURIComponent(escape(atob(raw.slice(6))))); if(!d.state||!Array.isArray(d.state.loops)) throw 0; if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="会覆盖现在的数据，再点一次确认"; setTimeout(function(){ if(b.isConnected){ b.dataset.armed=""; b.textContent="从备份恢复"; } },4000); return; } STATE=d.state; Object.keys(d.ls||{}).forEach(function(k){ lsSet(LS_KEY+"-"+k,d.ls[k]); }); persist(); toast("已恢复，页面会重新载入"); setTimeout(function(){ location.reload(); },800); }catch(e){ toast("备份文字不完整，请重新复制"); } return; }
+  if(id==="co-retry"||id==="cl-retry"){ var tries2=0; (function w(){ if(window.claude&&typeof window.claude.use==="function"){ connectSample(); } else if(++tries2<20) setTimeout(w,250); else { coachOffReason="nofile"; renderCoachOff(); } })(); return; }
+  if(b.dataset.lfilter){ loopFilter=b.dataset.lfilter; renderLoops(); return; }
+  if(id==="lp-ex"){ setv("lp-dom",LOOP_EX.dom); setv("lp-what",LOOP_EX.what); setv("lp-judge",LOOP_EX.judge); setv("lp-act",LOOP_EX.act); setv("lp-signal",LOOP_EX.signal); setv("lp-due",addDays(LOOP_EX.due)); renderLoopWarn(); return; }
+  if(id==="lp-add"){
+    if(!val("lp-what")){ toast("先写想改变的事"); return; }
+    STATE.loops=STATE.loops.filter(function(l){return !l.example;});
+    STATE.loops.push({id:"l"+Date.now().toString(36),created:today(),dom:val("lp-dom"),what:val("lp-what"),judge:val("lp-judge"),act:val("lp-act"),signal:val("lp-signal"),due:val("lp-due"),status:"running",rounds:[]});
+    ["lp-what","lp-judge","lp-act","lp-signal"].forEach(function(k){setv(k,"");}); setv("lp-due",addDays(14)); renderLoopWarn();
+    persist(); toast("闭环已开始"); return;
+  }
+  if(b.dataset.lact){
+    var art=b.closest(".entry"), lid=art.dataset.id, l=STATE.loops.filter(function(x){return x.id===lid;})[0]; if(!l) return;
+    var a=b.dataset.lact;
+    if(a==="review") $(".review:not(.editbox)",art).classList.toggle("on");
+    else if(a==="edit") $(".editbox",art).classList.toggle("on");
+    else if(a==="editsave"){ $$("[data-e]",$(".editbox",art)).forEach(function(f){ l[f.dataset.e]=f.value.trim(); }); if(!l.what){ toast("想改变的事不能空"); return; } l.example=false; persist(); toast("已修改"); }
+    else if(a==="coach"){ coachCtx=""; location.hash="coach"; setCoachMode("review",true); fillCoachLoops(); setv("co-loop",l.id); renderCtxNote(); var o=coachOpening(); if(sampleFn) coachSend(o); else setv("co-in",o); }
+    else if(a==="ai") copyText(loopAIPrompt(l));
+    else if(a==="ask"){ var key="loop-"+l.id, w=askWrap(key,b.parentNode); ASK[key]={msgs:[],busy:false,abort:null}; $(".asklog",w).innerHTML=""; askRun(key,w,loopAIPrompt(l),false); }
+    else if(a==="del"){
+      if(!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent="再点一次确认删除"; setTimeout(function(){ if(b.isConnected){ b.classList.remove("arm"); b.textContent="删除"; } },3000); return; }
+      STATE.loops=STATE.loops.filter(function(x){return x.id!==lid;}); persist();
+    }
+    else if(a==="save"){
+      var fb=$('.review:not(.editbox) [data-f="feedback"]',art).value.trim(); if(!fb){ toast("先写这一轮看到的反馈"); return; }
+      var adj=$('[data-f="adjust"]',art).value, note=$('[data-f="note"]',art).value.trim(), days=Number($('[data-f="days"]',art).value)||14;
+      l.rounds=l.rounds||[]; l.rounds.push({date:today(),feedback:fb,adjust:adj,note:note});
+      if(adj==="stop") l.status="closed"; else l.due=addDays(days);
+      l.example=false; persist(); toast(adj==="stop"?"这个闭环已关掉":"已记下，进入下一轮");
+    }
+    return;
+  }
+  if(id==="ab-add"){ readAbility(); AB.push(["",3,3]); drawAbility(); }
+  else if(b.dataset.abdel!=null){ readAbility(); AB.splice(+b.dataset.abdel,1); drawAbility(); }
+  else if(id==="ab-ex"){ AB=JSON.parse(JSON.stringify(AB_EX)); setv("ab-res","认识两个在产品岗的前同事，愿意帮我看作品"); setv("ab-cut","推掉了一个能多赚钱但占满周末的兼职，留时间做转岗准备"); setv("ab-own","接下来半年转岗能不能成"); drawAbility(); }
+  else if(id==="tm-add"){ readTime(); TM.push(["",1,30,0,0,0]); drawTime(); }
+  else if(b.dataset.tmdel!=null){ readTime(); TM.splice(+b.dataset.tmdel,1); drawTime(); }
+  else if(id==="tm-ex"){ TM=JSON.parse(JSON.stringify(TM_EX)); setv("tm-invest","每周两个晚上做产品分析作品；周日上午陪家人"); drawTime(); }
+  else if(id==="em-clear"){ setv("em-text",""); renderEmotion(); }
+  else if(id==="em-ex"){ setv("em-text",EM_EX); setv("em-to","项目负责人"); setv("em-want","以后有修改提前一天告诉我"); renderEmotion(); }
+});
+window.addEventListener("hashchange",route);
+document.addEventListener("keydown",function(ev){ if(ev.target.classList&&ev.target.classList.contains("askin")&&ev.key==="Enter"&&!ev.isComposing){ ev.preventDefault(); var bb=$('[data-askact="send"]',ev.target.closest(".askwrap")); if(bb) bb.click(); return; } if(ev.target.id==="co-in"&&ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ ev.preventDefault(); var t=val("co-in"); setv("co-in",""); coachSend(t); } });
+
+/* ================= 启动 ================= */
+function initDrafts(){
+  var d;
+  d=loadDraft("spar")||{}; setv("sp-ctx",d.ctx!=null?d.ctx:SPAR_EX.ctx); setv("sp-say",d.say!=null?d.say:SPAR_EX.say); setv("sp-plan",d.plan!=null?d.plan:SPAR_EX.plan); if(d.role) setv("sp-role",d.role); if(d.press) setv("sp-press",d.press);
+  d=loadDraft("sop")||IP_EX; setv("ip-role",d.role); setv("ip-bg",d.bg); setv("ip-goal",d.goal); setv("ip-limit",d.limit); setv("ip-task",d.task); setv("sop-proc",d.proc||"每周日晚上，我先把下周的固定安排写进日历，再从待办里挑出最重要的三件事，各自排进一个整块时间；剩下的事放进“有空再做”。如果某件事连续两周都没做，就问自己还要不要。"); setv("set-key",d.key||"帮我拒绝"); setv("set-rules",d.rules||"");
+  d=loadDraft("ability"); if(d&&d.rows&&d.rows.length){ AB=d.rows; setv("ab-res",d.res); setv("ab-cut",d.cut); setv("ab-own",d.own); } else { AB=JSON.parse(JSON.stringify(AB_EX)); setv("ab-res","认识两个在产品岗的前同事，愿意帮我看作品"); setv("ab-cut","推掉了一个能多赚钱但占满周末的兼职，留时间做转岗准备"); setv("ab-own","接下来半年转岗能不能成"); }
+  d=loadDraft("mind"); var m=d&&d.what?d:MI_EX; setv("mi-what",m.what); setv("mi-long",m.long); setv("mi-times",m.times); setv("mi-last",m.last); setv("mi-want",m.want); setv("mi-self",(d&&d.self)||"");
+  var q=(d&&d.q)||[true,false,false,true,true]; MIND_QS.forEach(function(x,i){ el(x[0]).checked=!!q[i]; });
+  d=loadDraft("strategy"); var s=d&&d.scene?d:ST_EX; ["scene","ask","floor","g1","t1","g2","t2","doubt","fact","fit"].forEach(function(k){ setv("st-"+k,s[k]); });
+  d=loadDraft("emotion"); if(d&&d.text){ setv("em-text",d.text); setv("em-to",d.to); setv("em-want",d.want); } else { setv("em-text",EM_EX); setv("em-to","项目负责人"); setv("em-want","以后有修改提前一天告诉我"); }
+  d=loadDraft("time"); if(d&&d.rows&&d.rows.length){ TM=d.rows; setv("tm-invest",d.invest); } else { TM=JSON.parse(JSON.stringify(TM_EX)); setv("tm-invest","每周两个晚上做产品分析作品；周日上午陪家人"); }
+}
+addAskButtons(document);
+(function(){ var embeddedOnlyExample=!STATE.loops.some(function(x){return !x.example;}); var l=lsGet(LS_KEY); if(embeddedOnlyExample&&l){ try{ var x=JSON.parse(l); if(x&&Array.isArray(x.loops)&&x.loops.some(function(y){return !y.example;})) STATE=x; }catch(e){} } })();
+setv("lp-due",addDays(14));
+initDrafts();
+renderLoopWarn(); renderLoops(); renderSpar(); renderSop(); renderReview(); drawAbility(); renderMind(); renderStrategy(); renderEmotion(); drawTime();
+(function(){ var c=null; try{ c=JSON.parse(lsGet(LS_KEY+"-coach")||"null"); }catch(e){} if(c){ coachMsgs=c.msgs||[]; coachMode=c.mode||"free"; coachCtx=c.ctx||""; } setCoachMode(coachMode,false); renderCoachLog(); renderCtxNote(); })();
+renderSaveNotes(); route();
+
+function useLocal(){
+  canPublish=false;
+  var l=lsGet(LS_KEY);
+  if(l){ try{ var s=JSON.parse(l); if(s&&Array.isArray(s.loops)&&s.loops.some(function(x){return !x.example;})){ STATE=s; renderLoops(); } }catch(e){} }
+  renderSaveNotes();
+}
+var tries=0;
+(function waitForClaude(){
+  if(window.claude&&typeof window.claude.use==="function"){
+    window.claude.use("artifact").then(function(ns){ if(ns){ artifactNS=ns; canPublish=true; renderSaveNotes(); } else useLocal(); },useLocal);
+    connectSample();
+  } else if(++tries<60) setTimeout(waitForClaude,250);
+  else { useLocal(); coachOffReason="nofile"; renderCoachOff(); }
+})();
+})();
+</script>
+</body>
+</html>
